@@ -7,26 +7,25 @@ import useEmblaCarousel from 'embla-carousel-react'
 
 import { cn } from '~/lib/utils'
 
-const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
-    const [slides, setSlides] = useState([
-        {
-            imageUrl: '/static/auth_banner_1.png',
-            title: 'Không gian học tập ảo.',
-            description: 'Trải nghiệm không gian học tập sinh động, tương tác với bạn học như đang ở một phòng.',
-        },
-        {
-            imageUrl: '/static/auth_banner_2.png',
-            title: 'Học lập trình cộng tác.',
-            description: 'Nền tảng giáo dục hiệu suất cao kết nối người học trong môi trường học tập thực tế.',
-        },
-        {
-            imageUrl: '/static/auth_banner_3.png',
-            title: 'Thực chiến cùng đồng đội',
-            description:
-                'Tham gia vào các dự án thực tế, cùng nhau giải quyết vấn đề và xây dựng sản phẩm chất lượng cao.',
-        },
-    ])
+const slides = [
+    {
+        imageUrl: '/static/auth_banner_1.png',
+        title: 'Không gian học tập ảo.',
+        description: 'Trải nghiệm không gian học tập sinh động, tương tác với bạn học như đang ở một phòng.',
+    },
+    {
+        imageUrl: '/static/auth_banner_2.png',
+        title: 'Học lập trình cộng tác.',
+        description: 'Nền tảng giáo dục hiệu suất cao kết nối người học trong môi trường học tập thực tế.',
+    },
+    {
+        imageUrl: '/static/auth_banner_3.png',
+        title: 'Thực chiến cùng đồng đội',
+        description: 'Tham gia vào các dự án thực tế, cùng nhau giải quyết vấn đề và xây dựng sản phẩm chất lượng cao.',
+    },
+]
 
+const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
     const autoplay = Autoplay({
         delay: 3000,
         stopOnInteraction: false,
@@ -47,7 +46,7 @@ const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
 
     return (
         <div className="grid h-dvh max-h-dvh grid-cols-12 overflow-hidden">
-            <div className="relative col-span-6">
+            <div className="relative col-span-6 hidden md:block">
                 <div className="relative h-full max-h-full w-full overflow-hidden" ref={emblaRef}>
                     <div className="flex h-full">
                         {slides.map((slide, index) => (
@@ -93,8 +92,10 @@ const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
                     ))}
                 </div>
             </div>
-            <div className="col-span-6">
-                <div className="px-20 py-10">{children}</div>
+            <div className="col-span-12 md:col-span-6">
+                <div className="flex h-full w-full items-center bg-[#F7F9FB] px-6 py-10 md:px-10 lg:px-20 xl:px-24">
+                    {children}
+                </div>
             </div>
         </div>
     )
