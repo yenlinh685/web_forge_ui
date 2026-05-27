@@ -12,7 +12,9 @@ import { Button } from '~/components/ui/button'
 import { Field, FieldError, FieldGroup } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { Spinner } from '~/components/ui/spinner'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
+import * as authServices from '~/service/authService'
 import { loginWithGithub, loginWithGoogle } from '~/service/authService'
 
 const loginSchema = z.object({
@@ -22,11 +24,11 @@ const loginSchema = z.object({
 
 type LoginFormValues = z.infer<typeof loginSchema>
 
-const LoginPage = () => {
+const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } }) => {
     const {
         register,
         handleSubmit,
-        formState: { errors },
+        formState: { errors, isSubmitting },
     } = useForm<LoginFormValues>({
         resolver: zodResolver(loginSchema),
         defaultValues: {
@@ -38,8 +40,26 @@ const LoginPage = () => {
     const [isShowPassword, setIsShowPassword] = useState(false)
     const [errorMessage, setErrorMessage] = useState('')
 
-    const onSubmit = (data: LoginFormValues) => {
-        console.log(data)
+    const onSubmit = async (data: LoginFormValues) => {
+        try {
+            const response = await authServices.login(data)
+
+            if (response) {
+                // if the account is active -> redirect to previous page or home page
+                if (response.data.is_active) {
+                    if (searchParams.redirect_to) {
+                        window.location.assign(searchParams.redirect_to || '/')
+                    } else {
+                        window.location.assign('/')
+                    }
+                } else {
+                    // if the account is not active -> redirect to /auth/verify
+                    window.location.assign('auth/verify')
+                }
+            }
+        } catch (error) {
+            setErrorMessage(getErrMessageFromAPI(error))
+        }
     }
 
     const handleLoginWithGoogle = async () => {
@@ -148,8 +168,8 @@ const LoginPage = () => {
                         {errorMessage && <FieldError>{errorMessage}</FieldError>}
                     </Field>
 
-                    <Button type="submit" className="h-11 w-full px-4 py-3 font-semibold">
-                        Đăng nhập
+                    <Button type="submit" className="h-11 w-full px-4 py-3 font-semibold" disabled={isSubmitting}>
+                        {isSubmitting ? <Spinner /> : 'Đăng nhập'}
                     </Button>
 
                     <div className="flex items-center justify-center">
@@ -166,4 +186,4 @@ const LoginPage = () => {
     )
 }
 
-export default LoginPage
+export default LoginForm

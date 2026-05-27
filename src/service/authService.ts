@@ -1,6 +1,8 @@
 import { signInWithPopup } from 'firebase/auth'
 
 import config from '~/config'
+import { ApiResponse } from '~/types/apiResponse.type'
+import { UserModel } from '~/types/user.type'
 import axiosClient from '~/utils/axiosClient'
 
 export const loginWithToken = async (token: string) => {
@@ -41,4 +43,19 @@ export const loginWithGithub = async () => {
     } catch (error) {
         throw error
     }
+}
+
+export const login = async ({
+    email,
+    password,
+}: {
+    email: string
+    password: string
+}): Promise<ApiResponse<UserModel>> => {
+    const res = await axiosClient.post('/auth/login', {
+        email,
+        password,
+    })
+
+    return res.data
 }
