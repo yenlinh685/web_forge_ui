@@ -1,3 +1,4 @@
-export interface ApiResponse<T> {
+export interface ApiResponse<T, M = never> {
     data: T
+    meta?: M
 }

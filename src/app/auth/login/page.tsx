@@ -1,4 +1,11 @@
+import { Metadata } from 'next'
+
 import LoginForm from './LoginForm'
+
+export const metadata: Metadata = {
+    title: 'Đăng nhập | H9N',
+    description: 'Đăng nhập vào tài khoản của bạn',
+}
 
 interface SearchParams {
     redirect_to?: string

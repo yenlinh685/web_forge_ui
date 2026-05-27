@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
 
@@ -25,6 +26,8 @@ const loginSchema = z.object({
 type LoginFormValues = z.infer<typeof loginSchema>
 
 const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } }) => {
+    const router = useRouter()
+
     const {
         register,
         handleSubmit,
@@ -54,7 +57,9 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                     }
                 } else {
                     // if the account is not active -> redirect to /auth/verify
-                    window.location.assign('auth/verify')
+                    router.push(
+                        `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(data.email)}`,
+                    )
                 }
             }
         } catch (error) {
@@ -86,7 +91,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
             <div className="mt-8">
                 <Button
                     variant={'outline'}
-                    className="flex h-11 w-full gap-3 px-4 py-3 font-semibold"
+                    className="flex h-11 w-full gap-3 px-4 py-3"
                     onClick={handleLoginWithGoogle}
                 >
                     <GoogleIcon />
@@ -95,7 +100,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                 <Button
                     onClick={handleLoginWithGithub}
                     variant={'outline'}
-                    className="mt-3 flex h-11 w-full gap-3 px-4 py-3 font-semibold"
+                    className="mt-3 flex h-11 w-full gap-3 px-4 py-3"
                 >
                     <GithubIcon />
                     Đăng nhập với github
@@ -105,14 +110,14 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
             <div className="relative mt-8 flex items-center">
                 <div className="border-border-subtle grow border-t"></div>
                 <span className="text-muted-foreground text-outline mx-4 shrink-0 text-sm">
-                    hoặc đăng nhập bằng email
+                    Hoặc đăng nhập bằng email
                 </span>
                 <div className="border-border-subtle grow border-t"></div>
             </div>
 
             <form className="mt-8" onSubmit={handleSubmit(onSubmit)}>
                 <FieldGroup>
-                    <Field className="gap-1">
+                    <Field className="gap-1.5">
                         <Label htmlFor="email">Địa chỉ Email</Label>
                         <Input
                             id="email"
@@ -128,7 +133,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                         />
                         {errors.email && <FieldError>{errors.email.message}</FieldError>}
                     </Field>
-                    <Field className="gap-1">
+                    <Field className="gap-1.5">
                         <div className="flex items-center justify-between">
                             <Label htmlFor="password">Mật khẩu</Label>
 
@@ -145,7 +150,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                                 id="password"
                                 type={isShowPassword ? 'text' : 'password'}
                                 placeholder="••••••••"
-                                className="py-5"
+                                className="py-5 pr-10!"
                                 {...register('password')}
                                 onChange={(e) => {
                                     setErrorMessage('')
@@ -175,7 +180,10 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                     <div className="flex items-center justify-center">
                         <p className="text-center text-sm">
                             Chưa có tài khoản?{' '}
-                            <Link href="/auth/register" className="text-chart-4 font-semibold hover:underline">
+                            <Link
+                                href={`/auth/register?redirect_to=${searchParams.redirect_to || '/'}`}
+                                className="text-chart-4 font-semibold hover:underline"
+                            >
                                 Đăng ký tài khoản
                             </Link>
                         </p>

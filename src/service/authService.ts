@@ -51,8 +51,33 @@ export const login = async ({
 }: {
     email: string
     password: string
-}): Promise<ApiResponse<UserModel>> => {
+}): Promise<ApiResponse<UserModel, { auth_challenge_id?: string }>> => {
     const res = await axiosClient.post('/auth/login', {
+        email,
+        password,
+    })
+
+    return res.data
+}
+
+export const register = async ({
+    full_name,
+    email,
+    password,
+}: {
+    full_name: string
+    email: string
+    password: string
+}): Promise<
+    ApiResponse<
+        UserModel,
+        {
+            auth_challenge_id: string
+        }
+    >
+> => {
+    const res = await axiosClient.post('/auth/register', {
+        full_name,
         email,
         password,
     })
