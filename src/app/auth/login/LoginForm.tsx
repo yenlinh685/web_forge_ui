@@ -161,7 +161,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                             <Button
                                 variant="ghost"
                                 size="icon"
-                                className="absolute top-1/2 right-3 -translate-y-1/2 active:translate-y-[calc(-50%+3px)]!"
+                                className="absolute top-1/2 right-2 -translate-y-1/2 active:translate-y-[calc(-50%+3px)]!"
                                 type="button"
                                 onClick={() => setIsShowPassword(!isShowPassword)}
                                 tabIndex={-1}

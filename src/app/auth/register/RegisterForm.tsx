@@ -202,14 +202,15 @@ const RegisterForm = ({ searchParams }: { searchParams: { redirect_to?: string }
 
                         <div className="mt-6 flex items-center gap-2">
                             <Checkbox
+                                id="terms"
                                 checked={termsAccepted}
                                 onCheckedChange={(checked: boolean) => {
                                     setTermsAccepted(checked)
                                 }}
                             />
-                            <p className="text-sm">
+                            <label htmlFor="terms" className="cursor-pointer text-sm">
                                 Tôi đồng ý với{' '}
-                                <Link href={'/term'} className="text-chart-4 font-medium hover:underline">
+                                <Link href={'/terms'} className="text-chart-4 font-medium hover:underline">
                                     Điều khoản dịch vụ
                                 </Link>{' '}
                                 và{' '}
@@ -217,7 +218,7 @@ const RegisterForm = ({ searchParams }: { searchParams: { redirect_to?: string }
                                     Chính sách bảo mật
                                 </Link>
                                 .
-                            </p>
+                            </label>
                         </div>
                     </div>
                 </FieldGroup>
