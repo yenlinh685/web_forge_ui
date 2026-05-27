@@ -12,6 +12,8 @@ import { Button } from '~/components/ui/button'
 import { Field, FieldError, FieldGroup } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
+import { getErrMessageFromAPI } from '~/helper/handleApiError'
+import { loginWithGithub, loginWithGoogle } from '~/service/authService'
 
 const loginSchema = z.object({
     email: z.email({ error: 'Vui lòng nhập email hợp lệ' }),
@@ -34,9 +36,26 @@ const LoginPage = () => {
     })
 
     const [isShowPassword, setIsShowPassword] = useState(false)
+    const [errorMessage, setErrorMessage] = useState('')
 
     const onSubmit = (data: LoginFormValues) => {
         console.log(data)
+    }
+
+    const handleLoginWithGoogle = async () => {
+        try {
+            await loginWithGoogle()
+        } catch (error) {
+            setErrorMessage(getErrMessageFromAPI(error))
+        }
+    }
+
+    const handleLoginWithGithub = async () => {
+        try {
+            await loginWithGithub()
+        } catch (error) {
+            setErrorMessage(getErrMessageFromAPI(error))
+        }
     }
 
     return (
@@ -45,11 +64,19 @@ const LoginPage = () => {
             <p className="mt-2 text-[#45464D]">Chào mừng bạn quay lại. Vui lòng nhập thông tin.</p>
 
             <div className="mt-8">
-                <Button variant={'outline'} className="flex h-11 w-full gap-3 px-4 py-3 font-semibold">
+                <Button
+                    variant={'outline'}
+                    className="flex h-11 w-full gap-3 px-4 py-3 font-semibold"
+                    onClick={handleLoginWithGoogle}
+                >
                     <GoogleIcon />
                     Đăng nhập với google
                 </Button>
-                <Button variant={'outline'} className="mt-3 flex h-11 w-full gap-3 px-4 py-3 font-semibold">
+                <Button
+                    onClick={handleLoginWithGithub}
+                    variant={'outline'}
+                    className="mt-3 flex h-11 w-full gap-3 px-4 py-3 font-semibold"
+                >
                     <GithubIcon />
                     Đăng nhập với github
                 </Button>
@@ -74,6 +101,10 @@ const LoginPage = () => {
                             className="py-5"
                             autoFocus
                             {...register('email')}
+                            onChange={(e) => {
+                                setErrorMessage('')
+                                register('email').onChange(e)
+                            }}
                         />
                         {errors.email && <FieldError>{errors.email.message}</FieldError>}
                     </Field>
@@ -84,6 +115,7 @@ const LoginPage = () => {
                             <Link
                                 className="text-chart-4 text-sm font-medium hover:underline"
                                 href="/auth/forgot-password"
+                                tabIndex={-1}
                             >
                                 Quên mật khẩu?
                             </Link>
@@ -95,6 +127,10 @@ const LoginPage = () => {
                                 placeholder="••••••••"
                                 className="py-5"
                                 {...register('password')}
+                                onChange={(e) => {
+                                    setErrorMessage('')
+                                    register('password').onChange(e)
+                                }}
                             />
                             {errors.password && <FieldError>{errors.password.message}</FieldError>}
                             <Button
@@ -103,10 +139,13 @@ const LoginPage = () => {
                                 className="absolute top-1/2 right-3 -translate-y-1/2 active:translate-y-[calc(-50%+3px)]!"
                                 type="button"
                                 onClick={() => setIsShowPassword(!isShowPassword)}
+                                tabIndex={-1}
                             >
                                 {isShowPassword ? <Eye /> : <EyeOff />}
                             </Button>
                         </div>
+
+                        {errorMessage && <FieldError>{errorMessage}</FieldError>}
                     </Field>
 
                     <Button type="submit" className="h-11 w-full px-4 py-3 font-semibold">
