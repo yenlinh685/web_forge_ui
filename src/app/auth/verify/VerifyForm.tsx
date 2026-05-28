@@ -10,9 +10,10 @@ import { ArrowLeft } from 'lucide-react'
 import ResendVerifyCode from './ResendVerifyCode'
 import { SupportIcon } from '~/components/icon/Icon'
 import { Button } from '~/components/ui/button'
+import { FieldError } from '~/components/ui/field'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '~/components/ui/input-otp'
 import { Separator } from '~/components/ui/separator'
-import handleApiError from '~/helper/handleApiError'
+import handleApiError, { getErrMessageFromAPI } from '~/helper/handleApiError'
 import * as authServices from '~/service/authService'
 
 type BackTo = '/auth/login' | '/auth/register'
@@ -42,6 +43,7 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
 
     const [value, setValue] = useState<string>('')
     const [isVerified, setIsVerified] = useState<boolean>(false)
+    const [errorMessage, setErrorMessage] = useState<string>('')
 
     const [authChallengePayload, setAuthChallengePayload] = useState<{
         auth_challenge_id: string
@@ -72,6 +74,8 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
     }, [auth_challenge_id, back_to, from_email, router])
 
     const handleChange = (value: string) => {
+        setErrorMessage('')
+
         if (!Number.isNaN(Number(value))) {
             setValue(value)
         }
@@ -92,7 +96,7 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
 
             router.push((redirect_to as Route) ?? '/')
         } catch (error) {
-            handleApiError(error)
+            setErrorMessage(getErrMessageFromAPI(error))
         }
     }
 
@@ -121,28 +125,32 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
             )}
 
             <div className="mt-8 flex w-full justify-center">
-                <InputOTP
-                    maxLength={OTP_LENGTH}
-                    containerClassName="dark gap-[clamp(0.5rem,2vw,1rem)]"
-                    autoFocus
-                    onChange={handleChange}
-                    value={value}
-                    ref={inputRef}
-                    pattern={REGEXP_ONLY_DIGITS}
-                >
-                    {Array.from({ length: OTP_LENGTH }, (_, i) => (
-                        <InputOTPGroup key={i}>
-                            <InputOTPSlot
-                                index={i}
-                                className="rounded-md text-2xl font-bold data-[active=true]:ring-0"
-                                style={{
-                                    width: 'clamp(2.5rem, 12vw, 3.75rem)',
-                                    height: 'clamp(2.5rem, 12vw, 3.75rem)',
-                                }}
-                            />
-                        </InputOTPGroup>
-                    ))}
-                </InputOTP>
+                <div>
+                    <InputOTP
+                        maxLength={OTP_LENGTH}
+                        containerClassName="dark gap-[clamp(0.5rem,2vw,1rem)]"
+                        autoFocus
+                        onChange={handleChange}
+                        value={value}
+                        ref={inputRef}
+                        pattern={REGEXP_ONLY_DIGITS}
+                    >
+                        {Array.from({ length: OTP_LENGTH }, (_, i) => (
+                            <InputOTPGroup key={i}>
+                                <InputOTPSlot
+                                    index={i}
+                                    className="rounded-md text-2xl font-bold data-[active=true]:ring-0"
+                                    style={{
+                                        width: 'clamp(2.5rem, 12vw, 3.75rem)',
+                                        height: 'clamp(2.5rem, 12vw, 3.75rem)',
+                                    }}
+                                    aria-invalid={!!errorMessage}
+                                />
+                            </InputOTPGroup>
+                        ))}
+                    </InputOTP>
+                    {errorMessage && <FieldError className="mt-2">{errorMessage}</FieldError>}
+                </div>
             </div>
 
             <Button
