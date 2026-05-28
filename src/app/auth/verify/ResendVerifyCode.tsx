@@ -35,7 +35,7 @@ const ResendVerifyCode: React.FC<ResendVerifyCodeProps> = ({ createdAt, fromEmai
     }, [counter])
 
     const handleResendCode = async () => {
-        if (counter !== 0 && !createdAt) {
+        if (counter !== 0 || !createdAt) {
             return
         }
 
