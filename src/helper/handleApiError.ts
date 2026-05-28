@@ -6,7 +6,21 @@ export const getErrMessageFromAPI = (error: any) => {
 
     if (error instanceof AxiosError) {
         if (error.response?.status === 422 && Array.isArray(error.response.data.error)) {
-            message = error.response.data.error.map((error: any) => error.message || '').join('\n')
+            console.log(error.response.data.error)
+
+            interface ValidationError {
+                code: string
+                field: string
+                message: string
+            }
+
+            message = error.response.data.error
+                .map((error: ValidationError) => {
+                    return error.field + ': ' + error.message
+                })
+                .join('\n')
+
+            return message
         }
 
         if (error.response?.data.message && !error.status?.toString().startsWith('5')) {
@@ -15,6 +29,8 @@ export const getErrMessageFromAPI = (error: any) => {
             message = 'Có lỗi xảy ra, vui lòng thử lại sau hoặc liên hệ admin để xử lí'
         }
     } else {
+        console.log({ error })
+
         message = error.message
     }
 

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import { z } from 'zod'
 
@@ -27,6 +27,7 @@ type LoginFormValues = z.infer<typeof loginSchema>
 
 const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } }) => {
     const router = useRouter()
+    const pathname = usePathname()
 
     const {
         register,
@@ -58,7 +59,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                 } else {
                     // if the account is not active -> redirect to /auth/verify
                     router.push(
-                        `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(data.email)}`,
+                        `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(data.email)}&redirect_to=${encodeURIComponent(searchParams.redirect_to || '/')}&back_to=${encodeURIComponent(pathname)}`,
                     )
                 }
             }

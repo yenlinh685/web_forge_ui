@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { Geist, Geist_Mono, Inter } from 'next/font/google'
 
 import './globals.css'
+import 'moment/locale/vi'
 import { Toaster } from '~/components/ui/sonner'
 import { cn } from '~/lib/utils'
 

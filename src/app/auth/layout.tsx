@@ -27,7 +27,7 @@ const slides = [
 
 const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
     const autoplay = Autoplay({
-        delay: 3000,
+        delay: 6000,
         stopOnInteraction: false,
     })
 

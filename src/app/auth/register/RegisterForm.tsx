@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { Eye, EyeOff } from 'lucide-react'
 import z from 'zod'
 
@@ -38,6 +38,7 @@ type RegisterFormValues = z.infer<typeof registerSchema>
 
 const RegisterForm = ({ searchParams }: { searchParams: { redirect_to?: string } }) => {
     const router = useRouter()
+    const pathname = usePathname()
 
     const {
         register,
@@ -80,7 +81,7 @@ const RegisterForm = ({ searchParams }: { searchParams: { redirect_to?: string }
             })
 
             router.push(
-                `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(data.email)}`,
+                `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(data.email)}&redirect_to=${encodeURIComponent(searchParams.redirect_to || `/user/@${response.data.nickname}`)}&back_to=${encodeURIComponent(pathname)}`,
             )
         } catch (error) {
             setErrorMessage(getErrMessageFromAPI(error))

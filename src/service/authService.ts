@@ -1,3 +1,4 @@
+import { AxiosResponse } from 'axios'
 import { signInWithPopup } from 'firebase/auth'
 
 import config from '~/config'
@@ -83,4 +84,53 @@ export const register = async ({
     })
 
     return res.data
+}
+
+export const verifyAuthChallengeId = async ({
+    authChallengeId,
+    fromEmail,
+}: {
+    authChallengeId: string
+    fromEmail: string
+}): Promise<ApiResponse<{ auth_challenge_id: string; created_at: string }>> => {
+    try {
+        const response = await axiosClient.get(`/auth/verification/challenge/${authChallengeId}`, {
+            params: {
+                email: fromEmail,
+            },
+        })
+
+        return response.data
+    } catch (error) {
+        throw error
+    }
+}
+
+export const sendVerifyChallengeCode = async (email: string): Promise<AxiosResponse<void>> => {
+    try {
+        return await axiosClient.post('/auth/verification/send', {
+            email,
+        })
+    } catch (error) {
+        throw error
+    }
+}
+
+export const verifyAccount = async ({
+    email,
+    code,
+}: {
+    email: string
+    code: string
+}): Promise<AxiosResponse<{ message: string }>> => {
+    try {
+        const res = await axiosClient.post('/auth/verification/verify', {
+            email,
+            code,
+        })
+
+        return res.data
+    } catch (error) {
+        throw error
+    }
 }
