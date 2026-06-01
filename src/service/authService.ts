@@ -6,7 +6,9 @@ import { ApiResponse } from '~/types/apiResponse.type'
 import { UserModel } from '~/types/user.type'
 import axiosClient from '~/utils/axiosClient'
 
-export const loginWithToken = async (token: string) => {
+export const loginWithToken = async (
+    token: string,
+): Promise<ApiResponse<UserModel, { auth_challenge_id?: string }>> => {
     try {
         const res = await axiosClient.post('/auth/loginwithtoken', {
             token,
@@ -26,7 +28,10 @@ export const loginWithGoogle = async () => {
 
         const res = await loginWithToken(token)
 
-        return res.data
+        return {
+            ...res,
+            email: credential.user.email!,
+        }
     } catch (error) {
         throw error
     }
@@ -40,7 +45,10 @@ export const loginWithGithub = async () => {
 
         const res = await loginWithToken(token)
 
-        return res.data
+        return {
+            ...res,
+            email: credential.user.providerData[0].email!,
+        }
     } catch (error) {
         throw error
     }

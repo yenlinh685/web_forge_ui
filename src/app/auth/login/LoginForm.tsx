@@ -16,7 +16,8 @@ import { Label } from '~/components/ui/label'
 import { Spinner } from '~/components/ui/spinner'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
 import * as authServices from '~/service/authService'
-import { loginWithGithub, loginWithGoogle } from '~/service/authService'
+import { ApiResponse } from '~/types/apiResponse.type'
+import { UserModel } from '~/types/user.type'
 
 const loginSchema = z.object({
     email: z.email({ error: 'Vui lòng nhập email hợp lệ' }),
@@ -44,24 +45,36 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
     const [isShowPassword, setIsShowPassword] = useState(false)
     const [errorMessage, setErrorMessage] = useState('')
 
+    const handleRedirectNextPage = (
+        response: ApiResponse<
+            UserModel,
+            {
+                auth_challenge_id?: string
+            }
+        >,
+        email: string,
+    ) => {
+        // if the account is active -> redirect to previous page or home page
+        if (response.data.is_active) {
+            if (searchParams.redirect_to) {
+                window.location.assign(searchParams.redirect_to || '/')
+            } else {
+                window.location.assign('/')
+            }
+        } else {
+            // if the account is not active -> redirect to /auth/verify
+            router.push(
+                `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(email)}&redirect_to=${encodeURIComponent(searchParams.redirect_to || '/')}&back_to=${encodeURIComponent(pathname)}`,
+            )
+        }
+    }
+
     const onSubmit = async (data: LoginFormValues) => {
         try {
             const response = await authServices.login(data)
 
             if (response) {
-                // if the account is active -> redirect to previous page or home page
-                if (response.data.is_active) {
-                    if (searchParams.redirect_to) {
-                        window.location.assign(searchParams.redirect_to || '/')
-                    } else {
-                        window.location.assign('/')
-                    }
-                } else {
-                    // if the account is not active -> redirect to /auth/verify
-                    router.push(
-                        `/auth/verify?auth_challenge_id=${encodeURIComponent(response.meta?.auth_challenge_id || '')}&from_email=${encodeURIComponent(data.email)}&redirect_to=${encodeURIComponent(searchParams.redirect_to || '/')}&back_to=${encodeURIComponent(pathname)}`,
-                    )
-                }
+                handleRedirectNextPage(response, data.email)
             }
         } catch (error) {
             setErrorMessage(getErrMessageFromAPI(error))
@@ -70,7 +83,11 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
 
     const handleLoginWithGoogle = async () => {
         try {
-            await loginWithGoogle()
+            const response = await authServices.loginWithGoogle()
+
+            if (response) {
+                handleRedirectNextPage(response, response.email)
+            }
         } catch (error) {
             setErrorMessage(getErrMessageFromAPI(error))
         }
@@ -78,7 +95,11 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
 
     const handleLoginWithGithub = async () => {
         try {
-            await loginWithGithub()
+            const response = await authServices.loginWithGithub()
+
+            if (response) {
+                handleRedirectNextPage(response, response.email)
+            }
         } catch (error) {
             setErrorMessage(getErrMessageFromAPI(error))
         }
