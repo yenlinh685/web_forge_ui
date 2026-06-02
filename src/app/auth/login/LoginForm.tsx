@@ -117,7 +117,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                     onClick={handleLoginWithGoogle}
                 >
                     <GoogleIcon />
-                    Đăng nhập với google
+                    Đăng nhập với Google
                 </Button>
                 <Button
                     onClick={handleLoginWithGithub}
@@ -125,7 +125,7 @@ const LoginForm = ({ searchParams }: { searchParams: { redirect_to?: string } })
                     className="mt-3 flex h-11 w-full gap-3 px-4 py-3"
                 >
                     <GithubIcon />
-                    Đăng nhập với github
+                    Đăng nhập với Github
                 </Button>
             </div>
 

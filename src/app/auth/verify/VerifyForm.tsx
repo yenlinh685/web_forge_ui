@@ -7,12 +7,11 @@ import { useRouter } from 'next/navigation'
 import { REGEXP_ONLY_DIGITS } from 'input-otp'
 import { ArrowLeft } from 'lucide-react'
 
+import AuthContact from '../components/Contact'
 import ResendVerifyCode from './ResendVerifyCode'
-import { SupportIcon } from '~/components/icon/Icon'
 import { Button } from '~/components/ui/button'
 import { FieldError } from '~/components/ui/field'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '~/components/ui/input-otp'
-import { Separator } from '~/components/ui/separator'
 import handleApiError, { getErrMessageFromAPI } from '~/helper/handleApiError'
 import * as authServices from '~/service/authService'
 
@@ -104,7 +103,7 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
         <div className="w-full 2xl:px-20">
             <Link
                 href={back_to ?? '/auth/login'}
-                className="flex items-center gap-1 text-sm font-semibold text-[#45464D] hover:underline"
+                className="flex w-fit items-center gap-1 text-sm font-semibold text-[#45464D] hover:underline"
             >
                 <ArrowLeft size={16} />
                 Quay lại trang {backToMap[back_to ?? '/auth/login']}
@@ -163,31 +162,7 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
 
             <ResendVerifyCode createdAt={authChallengePayload?.created_at} fromEmail={from_email} />
 
-            <div className="mt-14">
-                <Separator />
-
-                <div className="mt-8 flex items-center gap-4">
-                    <a
-                        target="_blank"
-                        href={`https://mail.google.com/mail/?view=cm&fs=1&to=${process.env.NEXT_PUBLIC_SUPPORT_EMAIL}`}
-                        className="flex-center size-10 rounded-full bg-[#E6E8EA]"
-                    >
-                        <SupportIcon />
-                    </a>
-
-                    <div>
-                        <p className="text-sm font-semibold">Cần hỗ trợ?</p>
-
-                        <a
-                            target="_blank"
-                            className="text-chart-4 text-xs font-semibold hover:underline"
-                            href={`https://mail.google.com/mail/?view=cm&fs=1&to=${process.env.NEXT_PUBLIC_SUPPORT_EMAIL}`}
-                        >
-                            Liên hệ với bộ phận kĩ thuật
-                        </a>
-                    </div>
-                </div>
-            </div>
+            <AuthContact />
         </div>
     )
 }

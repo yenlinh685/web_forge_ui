@@ -142,3 +142,32 @@ export const verifyAccount = async ({
         throw error
     }
 }
+
+export const sendResetPasswordEmail = async (email: string): Promise<AxiosResponse<void>> => {
+    try {
+        return await axiosClient.post('/auth/forgot-password', {
+            email,
+        })
+    } catch (error) {
+        throw error
+    }
+}
+
+export const verifyResetPasswordToken = async ({ email, token }: { email: string; token: string }) => {
+    const response = await axiosClient.post(`/auth/forgot-password/verify`, {
+        email,
+        token,
+    })
+
+    return response.data
+}
+
+export const resetPassword = async ({ email, token, password }: { email: string; token: string; password: string }) => {
+    const response = await axiosClient.post(`/auth/reset-password`, {
+        email,
+        token,
+        password,
+    })
+
+    return response.data
+}
