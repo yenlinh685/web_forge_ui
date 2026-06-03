@@ -1,5 +1,5 @@
 const TermsPage = () => {
-    return <>TermPage</>
+    return <div></div>
 }
 
 export default TermsPage

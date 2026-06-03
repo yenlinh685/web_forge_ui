@@ -4,6 +4,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+html {
+    scroll-behavior: smooth;
+}
+
 html *::-webkit-scrollbar {
     border-radius: 0;
     width: 8px;
