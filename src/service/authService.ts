@@ -114,6 +114,25 @@ export const verifyAuthChallengeId = async ({
     }
 }
 
+export const verifyAccountActive = async ({
+    email,
+    code,
+}: {
+    email: string
+    code: string
+}): Promise<AxiosResponse<{ message: string }>> => {
+    try {
+        const response = await axiosClient.post('/auth/verification/active', {
+            email,
+            code,
+        })
+
+        return response.data
+    } catch (error) {
+        throw error
+    }
+}
+
 export const sendVerifyChallengeCode = async (email: string): Promise<AxiosResponse<void>> => {
     try {
         return await axiosClient.post('/auth/verification/send', {

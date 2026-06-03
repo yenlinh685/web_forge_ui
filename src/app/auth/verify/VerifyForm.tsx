@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { Route } from 'next'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { REGEXP_ONLY_DIGITS } from 'input-otp'
@@ -88,12 +87,9 @@ const VerifyForm = ({ searchParams }: VerifyFormProps) => {
 
     const handleVerifyAccount = async () => {
         try {
-            await authServices.verifyAuthChallengeId({
-                authChallengeId: auth_challenge_id,
-                fromEmail: from_email,
-            })
+            await authServices.verifyAccountActive({ email: from_email, code: value })
 
-            router.push((redirect_to as Route) ?? '/')
+            window.location.assign(redirect_to ?? '/')
         } catch (error) {
             setErrorMessage(getErrMessageFromAPI(error))
         }

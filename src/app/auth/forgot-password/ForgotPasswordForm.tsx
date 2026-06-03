@@ -59,6 +59,8 @@ const ForgotPasswordForm = ({ searchParams }: { searchParams: SearchParams }) =>
                 toast.success(
                     `Chúng tôi đã gửi đường dẫn khôi phục tới ${data.email}. Vui lòng kiểm tra email hoặc thư mục spam.`,
                 )
+
+                setErrorMessage('')
             }
         } catch (error) {
             setErrorMessage(getErrMessageFromAPI(error))

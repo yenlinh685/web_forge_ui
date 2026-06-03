@@ -116,6 +116,7 @@ const ResetPasswordForm = ({ searchParams }: ResetPasswordFormProps) => {
                                 }}
                             />
                             <Button
+                                tabIndex={-1}
                                 type="button"
                                 variant={'ghost'}
                                 size={'icon'}
@@ -141,6 +142,7 @@ const ResetPasswordForm = ({ searchParams }: ResetPasswordFormProps) => {
                                 }}
                             />
                             <Button
+                                tabIndex={-1}
                                 type="button"
                                 variant={'ghost'}
                                 size={'icon'}
