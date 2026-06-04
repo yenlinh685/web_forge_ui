@@ -2,7 +2,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { Menu } from 'lucide-react'
 
-import Sidebar from '../layout/sidebar/Sidebar'
 import Interaction from '~/components/interaction/Interaction'
 import { Button } from '~/components/ui/button'
 
@@ -35,10 +34,7 @@ const DefaultLayout = ({ children }: { children: React.ReactNode }) => {
                 <Interaction />
             </header>
 
-            <div className="flex flex-1">
-                <Sidebar />
-                <main className="pt-[--header-height]">{children}</main>
-            </div>
+            <div className="flex flex-1">{children}</div>
         </div>
     )
 }
