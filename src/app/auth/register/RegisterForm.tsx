@@ -16,8 +16,8 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Spinner } from '~/components/ui/spinner'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
-import * as authService from '~/service/authService'
-import { loginWithGithub, loginWithGoogle } from '~/service/authService'
+import * as authService from '~/services/authService'
+import { loginWithGithub, loginWithGoogle } from '~/services/authService'
 
 const registerSchema = z
     .object({
@@ -215,7 +215,7 @@ const RegisterForm = ({ searchParams }: { searchParams: { redirect_to?: string }
                                     Điều khoản dịch vụ
                                 </Link>{' '}
                                 và{' '}
-                                <Link href={'/privacy'} className="text-chart-4 font-medium hover:underline">
+                                <Link href={'/policy'} className="text-chart-4 font-medium hover:underline">
                                     Chính sách bảo mật
                                 </Link>
                                 .

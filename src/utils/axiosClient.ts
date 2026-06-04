@@ -21,7 +21,7 @@ const processQueue = (error: unknown) => {
 
 const refreshToken = async () => {
     try {
-        await axios.get(`${process.env.NEXT_PUBLIC_BASE_URL}/auth/refresh`, {
+        await axios.get(`${process.env.NEXT_PUBLIC_BASE_URL}auth/refresh`, {
             withCredentials: true,
         })
 

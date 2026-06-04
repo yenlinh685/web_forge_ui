@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Inter } from 'next/font/google'
 
 import './globals.css'
 import 'moment/locale/vi'
+import ReduxProvider from '~/components/redux-provider/ReduxProvider'
 import { Toaster } from '~/components/ui/sonner'
 import { cn } from '~/lib/utils'
 
@@ -31,12 +32,15 @@ export default function RootLayout({
     return (
         <html
             lang="en"
+            data-scroll-behavior="smooth"
             className={cn('h-full', 'antialiased', geistSans.variable, geistMono.variable, 'font-sans', inter.variable)}
         >
             <body className="flex min-h-full flex-col">
                 <>
-                    {children}
-                    <Toaster />
+                    <ReduxProvider>
+                        {children}
+                        <Toaster />
+                    </ReduxProvider>
                 </>
             </body>
         </html>

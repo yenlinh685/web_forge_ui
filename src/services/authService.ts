@@ -9,48 +9,36 @@ import axiosClient from '~/utils/axiosClient'
 export const loginWithToken = async (
     token: string,
 ): Promise<ApiResponse<UserModel, { auth_challenge_id?: string }>> => {
-    try {
-        const res = await axiosClient.post('/auth/loginwithtoken', {
-            token,
-        })
+    const res = await axiosClient.post('/auth/loginwithtoken', {
+        token,
+    })
 
-        return res.data
-    } catch (error) {
-        throw error
-    }
+    return res.data
 }
 
 export const loginWithGoogle = async () => {
-    try {
-        const credential = await signInWithPopup(config.firebaseAuth, config.googleProvider)
+    const credential = await signInWithPopup(config.firebaseAuth, config.googleProvider)
 
-        const token = await credential.user.getIdToken()
+    const token = await credential.user.getIdToken()
 
-        const res = await loginWithToken(token)
+    const res = await loginWithToken(token)
 
-        return {
-            ...res,
-            email: credential.user.email!,
-        }
-    } catch (error) {
-        throw error
+    return {
+        ...res,
+        email: credential.user.email!,
     }
 }
 
 export const loginWithGithub = async () => {
-    try {
-        const credential = await signInWithPopup(config.firebaseAuth, config.githubProvider)
+    const credential = await signInWithPopup(config.firebaseAuth, config.githubProvider)
 
-        const token = await credential.user.getIdToken()
+    const token = await credential.user.getIdToken()
 
-        const res = await loginWithToken(token)
+    const res = await loginWithToken(token)
 
-        return {
-            ...res,
-            email: credential.user.providerData[0].email!,
-        }
-    } catch (error) {
-        throw error
+    return {
+        ...res,
+        email: credential.user.providerData[0].email!,
     }
 }
 
@@ -68,6 +56,12 @@ export const login = async ({
 
     return res.data
 }
+
+export const logOut = () => {
+    return axiosClient.post('/auth/logout')
+}
+
+export const logout = async () => {}
 
 export const register = async ({
     full_name,
@@ -101,17 +95,13 @@ export const verifyAuthChallengeId = async ({
     authChallengeId: string
     fromEmail: string
 }): Promise<ApiResponse<{ auth_challenge_id: string; created_at: string }>> => {
-    try {
-        const response = await axiosClient.get(`/auth/verification/challenge/${authChallengeId}`, {
-            params: {
-                email: fromEmail,
-            },
-        })
+    const response = await axiosClient.get(`/auth/verification/challenge/${authChallengeId}`, {
+        params: {
+            email: fromEmail,
+        },
+    })
 
-        return response.data
-    } catch (error) {
-        throw error
-    }
+    return response.data
 }
 
 export const verifyAccountActive = async ({
@@ -121,26 +111,18 @@ export const verifyAccountActive = async ({
     email: string
     code: string
 }): Promise<AxiosResponse<{ message: string }>> => {
-    try {
-        const response = await axiosClient.post('/auth/verification/active', {
-            email,
-            code,
-        })
+    const response = await axiosClient.post('/auth/verification/active', {
+        email,
+        code,
+    })
 
-        return response.data
-    } catch (error) {
-        throw error
-    }
+    return response.data
 }
 
 export const sendVerifyChallengeCode = async (email: string): Promise<AxiosResponse<void>> => {
-    try {
-        return await axiosClient.post('/auth/verification/send', {
-            email,
-        })
-    } catch (error) {
-        throw error
-    }
+    return await axiosClient.post('/auth/verification/send', {
+        email,
+    })
 }
 
 export const verifyAccount = async ({
@@ -150,26 +132,18 @@ export const verifyAccount = async ({
     email: string
     code: string
 }): Promise<AxiosResponse<{ message: string }>> => {
-    try {
-        const res = await axiosClient.post('/auth/verification/verify', {
-            email,
-            code,
-        })
+    const res = await axiosClient.post('/auth/verification/verify', {
+        email,
+        code,
+    })
 
-        return res.data
-    } catch (error) {
-        throw error
-    }
+    return res.data
 }
 
 export const sendResetPasswordEmail = async (email: string): Promise<AxiosResponse<void>> => {
-    try {
-        return await axiosClient.post('/auth/forgot-password', {
-            email,
-        })
-    } catch (error) {
-        throw error
-    }
+    return await axiosClient.post('/auth/forgot-password', {
+        email,
+    })
 }
 
 export const verifyResetPasswordToken = async ({ email, token }: { email: string; token: string }) => {

@@ -12,7 +12,7 @@ import { Button } from '~/components/ui/button'
 import { FieldError } from '~/components/ui/field'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '~/components/ui/input-otp'
 import handleApiError, { getErrMessageFromAPI } from '~/helper/handleApiError'
-import * as authServices from '~/service/authService'
+import * as authServices from '~/services/authService'
 
 type BackTo = '/auth/login' | '/auth/register'
 

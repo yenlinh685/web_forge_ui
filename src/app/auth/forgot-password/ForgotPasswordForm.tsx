@@ -14,7 +14,7 @@ import { FieldError } from '~/components/ui/field'
 import { Input } from '~/components/ui/input'
 import { Spinner } from '~/components/ui/spinner'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
-import * as authServices from '~/service/authService'
+import * as authServices from '~/services/authService'
 
 interface SearchParams {
     back_to?: '/auth/login' | '/auth/register'

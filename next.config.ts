@@ -5,6 +5,9 @@ const nextConfig: NextConfig = {
     reactCompiler: true,
     typedRoutes: true,
     reactStrictMode: false,
+    images: {
+        qualities: [100, 70, 70, 70, 75],
+    },
 }
 
 export default nextConfig
