@@ -129,6 +129,7 @@ html.dark {
     --sidebar-ring: oklch(0.708 0 0);
 
     --header-height: 64px;
+    --footer-height: 130px;
 }
 
 .dark {

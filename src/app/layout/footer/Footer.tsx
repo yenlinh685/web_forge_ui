@@ -27,7 +27,7 @@ const MENU_POLICY: { href: LinkProps<string>['href']; label: string }[] = [
 
 const Footer = () => {
     return (
-        <div className="mt-10 flex items-center justify-between bg-[#ECEEF0] p-10">
+        <div className="flex flex-col items-center justify-between gap-4 bg-[#ECEEF0] px-10 py-10 text-center md:flex-row md:text-start">
             <div>
                 <h3 className="text-2xl leading-8 font-bold">H9N Learning</h3>
                 <p className="mt-1 text-sm">
