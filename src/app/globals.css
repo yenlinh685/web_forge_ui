@@ -11,6 +11,11 @@
     }
 }
 
+.selection-inverted::selection {
+    @apply bg-white;
+    @apply text-black;
+}
+
 html {
     scroll-behavior: smooth;
 }

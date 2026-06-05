@@ -57,7 +57,7 @@ const Sidebar = () => {
     ]
 
     return (
-        <aside className="sticky top-[--header-height] mt-(--header-height) box-border h-[calc(100dvh-var(--header-height))] w-70 bg-white px-2 py-6">
+        <aside className="sticky top-(--header-height) box-border h-[calc(100dvh-var(--header-height))] w-70 shrink-0 bg-white px-2 py-6">
             <Button className="w-full py-5">
                 <Plus />
                 Tạo dự án
