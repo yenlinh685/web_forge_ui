@@ -22,7 +22,10 @@ const TERMS_LINKS = [
 const TermsPage = () => {
     return (
         <div className="flex w-full flex-1">
-            <TableOfContents links={TERMS_LINKS} />
+            <TableOfContents
+                links={TERMS_LINKS}
+                className="sticky top-[calc(var(--header-height)+40px)] hidden w-60 flex-col items-end gap-2 self-start md:flex"
+            />
             <SectionObserver sectionIds={TERMS_LINKS.map((l) => l.href.slice(1))} />
 
             <article className="mx-auto mt-10 max-w-360 flex-1 md:px-10 lg:px-40">

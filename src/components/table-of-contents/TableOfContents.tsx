@@ -10,9 +10,10 @@ interface TableOfContentsProps {
         href: string
         label: string
     }[]
+    className?: string
 }
 
-const TableOfContents = ({ links }: TableOfContentsProps) => {
+const TableOfContents = ({ links, className = '' }: TableOfContentsProps) => {
     const [activeHash, setActiveHash] = useState(links[0].href)
     const [indicatorStyle, setIndicatorStyle] = useState({ top: 0, height: 0 })
     const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
@@ -41,7 +42,7 @@ const TableOfContents = ({ links }: TableOfContentsProps) => {
     }, [activeHash, links])
 
     return (
-        <aside className="sticky top-[calc(var(--header-height)+40px)] hidden w-60 flex-col items-end gap-2 self-start md:flex">
+        <aside className={cn(className)}>
             <div className="relative flex flex-row gap-3">
                 {/* Sliding indicator bar */}
                 <div className="bg-border relative w-0.5 self-stretch rounded-full">
