@@ -5,6 +5,7 @@ import './globals.css'
 import 'moment/locale/vi'
 import ReduxProvider from '~/components/redux-provider/ReduxProvider'
 import { Toaster } from '~/components/ui/sonner'
+import { TooltipProvider } from '~/components/ui/tooltip'
 import { cn } from '~/lib/utils'
 
 const inter = Inter({ subsets: ['latin'], variable: '--font-sans' })
@@ -38,7 +39,7 @@ export default function RootLayout({
             <body className="flex min-h-full flex-col">
                 <>
                     <ReduxProvider>
-                        {children}
+                        <TooltipProvider>{children}</TooltipProvider>
                         <Toaster />
                     </ReduxProvider>
                 </>
