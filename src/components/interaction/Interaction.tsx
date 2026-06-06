@@ -18,7 +18,11 @@ import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 import * as authServices from '~/services/authService'
 
-const Interaction = () => {
+interface InteractionProps {
+    accessToken?: string
+}
+
+const Interaction = ({ accessToken }: InteractionProps) => {
     const router = useRouter()
 
     const currentUser = useAppSelector(selectCurrentUser)
@@ -35,12 +39,12 @@ const Interaction = () => {
 
     return (
         <div>
-            {currentUser ? (
+            {currentUser || accessToken ? (
                 <div>
                     <DropdownMenu>
                         <DropdownMenuTrigger asChild>
                             <div>
-                                <UserAvatar src={currentUser.avatar_url} fullName={currentUser.full_name} />
+                                <UserAvatar src={currentUser?.avatar_url} fullName={currentUser?.full_name} />
                             </div>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-45">

@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers'
 import Image from 'next/image'
 import Link from 'next/link'
 import { Menu } from 'lucide-react'
@@ -5,7 +6,9 @@ import { Menu } from 'lucide-react'
 import Interaction from '~/components/interaction/Interaction'
 import { Button } from '~/components/ui/button'
 
-const DefaultLayout = ({ children }: { children: React.ReactNode }) => {
+const DefaultLayout = async ({ children }: { children: React.ReactNode }) => {
+    const cookieStore = await cookies()
+
     return (
         <div className="min-h-dvh bg-[#F7F9FB]">
             <header className="fixed top-0 right-0 left-0 z-50 flex h-[--header-height] items-center justify-between border border-b bg-white px-4 py-4 sm:px-10">
@@ -31,7 +34,7 @@ const DefaultLayout = ({ children }: { children: React.ReactNode }) => {
                     </div>
                 </div>
 
-                <Interaction />
+                <Interaction accessToken={cookieStore.get('access_token')?.value} />
             </header>
 
             <div className="flex min-h-dvh flex-1 pt-(--header-height)">{children}</div>
