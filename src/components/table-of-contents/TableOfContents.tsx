@@ -19,9 +19,7 @@ const TableOfContents = ({ links, className = '' }: TableOfContentsProps) => {
     const linkRefs = useRef<(HTMLAnchorElement | null)[]>([])
 
     useEffect(() => {
-        requestIdleCallback(() => {
-            setActiveHash(window.location.hash || links[0].href)
-        })
+        setActiveHash(window.location.hash || links[0].href)
 
         return listenEvent('toc:section-change', ({ hash }) => {
             setActiveHash(hash)

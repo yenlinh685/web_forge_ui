@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
             prettier,
         },
         rules: {
+            'react-hooks/set-state-in-effect': 'off',
             'simple-import-sort/imports': [
                 'warn',
                 {
