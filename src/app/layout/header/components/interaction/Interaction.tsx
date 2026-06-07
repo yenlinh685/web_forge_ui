@@ -27,7 +27,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import UserAvatar from '~/components/user-avatar/UserAvatar'
 import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
-import { selectCurrentUser } from '~/redux/selector'
+import { selectCurrentUser, selectIsAuthenticating } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 import * as authServices from '~/services/authService'
 
@@ -36,10 +36,11 @@ interface InteractionProps {
     className?: string
 }
 
-const Interaction = ({ className = '' }: InteractionProps) => {
+const Interaction = ({ className = '', accessToken }: InteractionProps) => {
     const router = useRouter()
 
     const currentUser = useAppSelector(selectCurrentUser)
+    const isAuthenticating = useAppSelector(selectIsAuthenticating)
 
     const handleLogOut = async () => {
         try {
@@ -53,7 +54,28 @@ const Interaction = ({ className = '' }: InteractionProps) => {
 
     return (
         <div className={cn('flex items-center justify-end', className)}>
-            {currentUser ? (
+            {/* 
+                If no access token or not authenticated, show login and register buttons 
+                Else show user avatar, notifications, etc
+            */}
+            {!accessToken || (!currentUser && !isAuthenticating) ? (
+                <div className="flex items-center gap-2">
+                    <Button
+                        variant={'ghost'}
+                        className="w-27.5"
+                        onClick={() => router.push(`/auth/login?redirect_to=${window.location.pathname}`)}
+                    >
+                        Đăng nhập
+                    </Button>
+                    <Button
+                        variant={'default'}
+                        className="w-27.5"
+                        onClick={() => router.push(`/auth/register?redirect_to=${window.location.pathname}`)}
+                    >
+                        Đăng ký
+                    </Button>
+                </div>
+            ) : (
                 <div className="flex items-center gap-1">
                     <Drawer direction="top" modal={true}>
                         <Tooltip>
@@ -130,23 +152,6 @@ const Interaction = ({ className = '' }: InteractionProps) => {
                             </DropdownMenuItem>
                         </DropdownMenuContent>
                     </DropdownMenu>
-                </div>
-            ) : (
-                <div className="flex items-center gap-2">
-                    <Button
-                        variant={'ghost'}
-                        className="w-27.5"
-                        onClick={() => router.push(`/auth/login?redirect_to=${window.location.pathname}`)}
-                    >
-                        Đăng nhập
-                    </Button>
-                    <Button
-                        variant={'default'}
-                        className="w-27.5"
-                        onClick={() => router.push(`/auth/register?redirect_to=${window.location.pathname}`)}
-                    >
-                        Đăng ký
-                    </Button>
                 </div>
             )}
         </div>

@@ -61,8 +61,6 @@ export const logOut = () => {
     return axiosClient.post('/auth/logout')
 }
 
-export const logout = async () => {}
-
 export const register = async ({
     full_name,
     email,
