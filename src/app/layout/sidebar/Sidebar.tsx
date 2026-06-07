@@ -1,6 +1,7 @@
 import React from 'react'
 import { LinkProps } from 'next/link'
 import {
+    Clapperboard,
     FolderKanban,
     FolderOpenDot,
     LayoutDashboard,
@@ -31,6 +32,11 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
         icon: FolderOpenDot,
         label: 'Dự án của tôi',
+        href: '/',
+    },
+    {
+        icon: Clapperboard,
+        label: 'Khóa học',
         href: '/',
     },
     {

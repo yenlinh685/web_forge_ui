@@ -23,7 +23,6 @@ import {
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '~/components/ui/dropdown-menu'
-import { Skeleton } from '~/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
 import handleApiError from '~/helper/handleApiError'
@@ -37,7 +36,7 @@ interface InteractionProps {
     className?: string
 }
 
-const Interaction = ({ accessToken, className = '' }: InteractionProps) => {
+const Interaction = ({ className = '' }: InteractionProps) => {
     const router = useRouter()
 
     const currentUser = useAppSelector(selectCurrentUser)
@@ -54,7 +53,7 @@ const Interaction = ({ accessToken, className = '' }: InteractionProps) => {
 
     return (
         <div className={cn('flex items-center justify-end', className)}>
-            {currentUser || accessToken ? (
+            {currentUser ? (
                 <div className="flex items-center gap-1">
                     <Drawer direction="top" modal={true}>
                         <Tooltip>
@@ -110,11 +109,7 @@ const Interaction = ({ accessToken, className = '' }: InteractionProps) => {
                     <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>
                             <div className="ml-4">
-                                {currentUser ? (
-                                    <UserAvatar src={currentUser?.avatar_url} fullName={currentUser?.full_name} />
-                                ) : (
-                                    <Skeleton className="h-8 w-8 rounded-full" />
-                                )}
+                                <UserAvatar src={currentUser?.avatar_url} fullName={currentUser?.full_name} />
                             </div>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent align="end" className="w-45">
