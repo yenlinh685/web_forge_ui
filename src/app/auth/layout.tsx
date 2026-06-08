@@ -38,14 +38,20 @@ const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
     useEffect(() => {
         if (!emblaApi) return
 
-        emblaApi.on('select', () => {
+        const handleSelect = () => {
             autoplay.reset()
             setSelectedIndex(emblaApi.selectedScrollSnap())
-        })
+        }
+
+        emblaApi.on('select', handleSelect)
+
+        return () => {
+            emblaApi.off('select', handleSelect)
+        }
     }, [emblaApi, autoplay])
 
     return (
-        <div className="grid h-dvh max-h-dvh grid-cols-12 overflow-hidden">
+        <div className="grid min-h-dvh grid-cols-12 overflow-hidden">
             <div className="relative col-span-6 hidden md:block">
                 <div className="relative h-full max-h-full w-full overflow-hidden" ref={emblaRef}>
                     <div className="flex h-full">
