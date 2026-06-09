@@ -4,7 +4,6 @@ import {
     Clapperboard,
     FolderKanban,
     FolderOpenDot,
-    LayoutDashboard,
     LucideProps,
     Map,
     MessagesSquare,
@@ -20,49 +19,51 @@ interface SidebarItem {
     icon: React.ForwardRefExoticComponent<Omit<LucideProps, 'ref'> & React.RefAttributes<SVGSVGElement>>
     label: string
     href: LinkProps<string>['href']
+    requireAuth: boolean
 }
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
-        icon: LayoutDashboard,
-        label: 'Tổng quan',
-        href: '/',
-    },
-
-    {
         icon: FolderOpenDot,
         label: 'Dự án của tôi',
         href: '/',
+        requireAuth: true,
     },
     {
         icon: Clapperboard,
         label: 'Khóa học',
         href: '/',
+        requireAuth: false,
     },
     {
         icon: Map,
         label: 'Roadmap',
         href: '/',
+        requireAuth: false,
     },
     {
         icon: FolderKanban,
         label: 'Phân tích',
         href: '/',
+        requireAuth: true,
     },
     {
         icon: MessagesSquare,
         label: 'Cộng đồng',
         href: '/',
+        requireAuth: false,
     },
     {
         icon: User,
         label: 'Hồ sơ cá nhân',
         href: '/',
+        requireAuth: true,
     },
     {
         icon: Settings,
         label: 'Cài đặt tài khoản',
         href: '/',
+        requireAuth: true,
     },
 ]
 

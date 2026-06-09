@@ -1,20 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Bell, LogOut, SearchIcon, Timer, X } from 'lucide-react'
+import { Bell, LogOut, SearchIcon, Timer } from 'lucide-react'
 
-import Search from '../Search'
 import { SIDEBAR_ITEMS } from '~/app/layout/sidebar/Sidebar'
+import MobileSearch from '~/components/mobile-search/MobileSearch'
 import { Button } from '~/components/ui/button'
-import {
-    Drawer,
-    DrawerClose,
-    DrawerContent,
-    DrawerDescription,
-    DrawerHeader,
-    DrawerTitle,
-    DrawerTrigger,
-} from '~/components/ui/drawer'
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -77,34 +68,11 @@ const Interaction = ({ className = '', accessToken }: InteractionProps) => {
                 </div>
             ) : (
                 <div className="flex items-center gap-1">
-                    <Drawer direction="top" modal={true}>
-                        <Tooltip>
-                            <TooltipTrigger asChild>
-                                <DrawerTrigger asChild>
-                                    <Button variant={'ghost'} size={'icon'} className="flex-center sm:hidden">
-                                        <SearchIcon size={28} className="size-5" />
-                                    </Button>
-                                </DrawerTrigger>
-                            </TooltipTrigger>
-                            <TooltipContent>
-                                <p>Tìm kiếm</p>
-                            </TooltipContent>
-                        </Tooltip>
-                        <DrawerContent>
-                            <DrawerClose autoFocus asChild>
-                                <Button variant="ghost" size="icon" className="absolute top-4 right-4">
-                                    <X size={28} className="size-5" />
-                                </Button>
-                            </DrawerClose>
-                            <DrawerHeader>
-                                <DrawerTitle className="font-bold">Tìm kiếm khóa học</DrawerTitle>
-                                <DrawerDescription></DrawerDescription>
-                            </DrawerHeader>
-                            <div className="p-10 pt-0">
-                                <Search className="w-full max-w-none" />
-                            </div>
-                        </DrawerContent>
-                    </Drawer>
+                    <MobileSearch>
+                        <Button variant={'ghost'} size={'icon'} className="flex-center sm:hidden">
+                            <SearchIcon size={28} className="size-5" />
+                        </Button>
+                    </MobileSearch>
 
                     <Tooltip>
                         <TooltipTrigger asChild>
