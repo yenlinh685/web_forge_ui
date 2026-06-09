@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from 'react'
 import Image from 'next/image'
+import Link from 'next/link'
 import Autoplay from 'embla-carousel-autoplay'
 import useEmblaCarousel from 'embla-carousel-react'
 
+import { Button } from '~/components/ui/button'
 import { cn } from '~/lib/utils'
 
 const slides = [
@@ -99,8 +101,12 @@ const AuthFormLayout = ({ children }: { children: React.ReactNode }) => {
                 </div>
             </div>
             <div className="col-span-12 md:col-span-6">
-                <div className="flex h-full w-full items-center bg-[#F7F9FB] px-6 py-10 md:px-10 lg:px-20 xl:px-24">
+                <div className="flex h-full w-full flex-col justify-center bg-[#F7F9FB] px-6 py-10 md:px-10 lg:px-20 xl:px-24">
                     {children}
+
+                    <Button variant={'link'} className="text-chart-5 mx-auto mt-4 font-medium" asChild>
+                        <Link href={'/'}> Quay về trang chủ</Link>
+                    </Button>
                 </div>
             </div>
         </div>
