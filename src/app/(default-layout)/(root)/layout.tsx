@@ -6,7 +6,7 @@ const RootLayout = ({ children }: { children: React.ReactNode }) => {
         <>
             <Sidebar />
             <div className="w-full">
-                <main className="min-h-dvh w-full pb-10">{children}</main>
+                <main className="min-h-dvh w-full px-2">{children}</main>
                 <Footer />
             </div>
         </>

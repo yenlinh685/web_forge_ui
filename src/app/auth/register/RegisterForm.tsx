@@ -16,8 +16,8 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Spinner } from '~/components/ui/spinner'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
-import * as authService from '~/services/authService'
-import { loginWithGithub, loginWithGoogle } from '~/services/authService'
+import * as authService from '~/services/authServices'
+import { loginWithGithub, loginWithGoogle } from '~/services/authServices'
 
 const registerSchema = z
     .object({

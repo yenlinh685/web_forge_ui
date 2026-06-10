@@ -20,7 +20,7 @@ import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
 import { selectCurrentUser, selectIsAuthenticating } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
-import * as authServices from '~/services/authService'
+import * as authServices from '~/services/authServices'
 
 interface InteractionProps {
     accessToken?: string

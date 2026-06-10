@@ -4,7 +4,7 @@ import { LogOut } from 'lucide-react'
 
 import { Button } from '~/components/ui/button'
 import handleApiError from '~/helper/handleApiError'
-import * as authServices from '~/services/authService'
+import * as authServices from '~/services/authServices'
 
 interface LogoutButtonProps extends React.ComponentProps<'button'> {
     variant?: 'default' | 'destructive' | 'outline' | 'secondary' | 'ghost' | 'link'

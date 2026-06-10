@@ -7,6 +7,20 @@ const nextConfig: NextConfig = {
     reactStrictMode: false,
     images: {
         qualities: [100, 70, 70, 70, 75],
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: 'lh3.googleusercontent.com',
+                port: '',
+                pathname: '/**',
+            },
+            {
+                protocol: 'https',
+                hostname: 'files.huanpenguin.click', // R2 storage
+                port: '',
+                pathname: '/**',
+            },
+        ],
     },
 }
 

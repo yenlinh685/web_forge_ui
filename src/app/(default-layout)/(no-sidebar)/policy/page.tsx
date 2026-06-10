@@ -14,7 +14,7 @@ const POLICY_LINKS = [
 
 const PolicyPage = () => {
     return (
-        <div className="mt-10 flex w-full flex-1 px-8">
+        <div className="mt-10 flex w-full flex-1 px-8 pb-10">
             <div>
                 <TableOfContents
                     links={POLICY_LINKS}

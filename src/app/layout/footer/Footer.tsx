@@ -35,7 +35,7 @@ const Footer = () => {
                 </p>
             </div>
 
-            <div className="flex gap-4">
+            <div className="mt-4 flex flex-wrap gap-4 md:mt-0">
                 {MENU_POLICY.map((item, index) => (
                     <NavLink
                         key={index}

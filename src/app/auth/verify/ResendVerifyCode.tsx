@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import moment from 'moment-timezone'
 
 import handleApiError from '~/helper/handleApiError'
-import * as authServices from '~/services/authService'
+import * as authServices from '~/services/authServices'
 
 interface ResendVerifyCodeProps {
     createdAt?: string

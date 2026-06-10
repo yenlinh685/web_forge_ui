@@ -21,7 +21,7 @@ const TERMS_LINKS = [
 
 const TermsPage = () => {
     return (
-        <div className="flex w-full flex-1">
+        <div className="flex w-full flex-1 pb-10">
             <TableOfContents
                 links={TERMS_LINKS}
                 className="sticky top-[calc(var(--header-height)+40px)] hidden w-60 flex-col items-end gap-2 self-start md:flex"

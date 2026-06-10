@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { Geist, Geist_Mono, Inter } from 'next/font/google'
 
-import './globals.css'
 import 'moment/locale/vi'
+import './globals.css'
+import QueryProvider from '~/components/react-query-provider/QueryProvider'
 import ReduxProvider from '~/components/redux-provider/ReduxProvider'
 import { Toaster } from '~/components/ui/sonner'
 import { TooltipProvider } from '~/components/ui/tooltip'
@@ -39,7 +40,9 @@ export default function RootLayout({
             <body className="flex min-h-full flex-col">
                 <>
                     <ReduxProvider>
-                        <TooltipProvider>{children}</TooltipProvider>
+                        <QueryProvider>
+                            <TooltipProvider>{children}</TooltipProvider>
+                        </QueryProvider>
                         <Toaster />
                     </ReduxProvider>
                 </>

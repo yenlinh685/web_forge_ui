@@ -15,7 +15,7 @@ import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Spinner } from '~/components/ui/spinner'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
-import * as authServices from '~/services/authService'
+import * as authServices from '~/services/authServices'
 
 interface ResetPasswordFormProps {
     searchParams: {

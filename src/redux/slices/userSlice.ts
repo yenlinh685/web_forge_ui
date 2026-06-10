@@ -1,6 +1,6 @@
 import type { Dispatch, PayloadAction } from '@reduxjs/toolkit'
 import { createSlice } from '@reduxjs/toolkit'
-import * as meService from '~/services/meService'
+import * as meService from '~/services/meServices'
 import { UserModel } from '~/types/user.type'
 
 interface InitialState {
