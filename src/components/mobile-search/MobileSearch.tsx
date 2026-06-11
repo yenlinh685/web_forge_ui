@@ -15,17 +15,26 @@ import {
 } from '~/components/ui/drawer'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 
-const MobileSearch = ({ children }: { children: React.ReactNode }) => {
+interface MobileSearchProps {
+    children: React.ReactNode
+    showTooltip?: boolean
+}
+
+const MobileSearch: React.FC<MobileSearchProps> = ({ children, showTooltip = true }) => {
     return (
         <Drawer direction="top" modal={true}>
-            <Tooltip>
-                <TooltipTrigger asChild>
-                    <DrawerTrigger asChild>{children}</DrawerTrigger>
-                </TooltipTrigger>
-                <TooltipContent>
-                    <p>Tìm kiếm</p>
-                </TooltipContent>
-            </Tooltip>
+            {showTooltip ? (
+                <Tooltip>
+                    <TooltipTrigger asChild>
+                        <DrawerTrigger asChild>{children}</DrawerTrigger>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                        <p>Tìm kiếm</p>
+                    </TooltipContent>
+                </Tooltip>
+            ) : (
+                <DrawerTrigger asChild>{children}</DrawerTrigger>
+            )}
             <DrawerContent>
                 <DrawerClose autoFocus asChild>
                     <Button variant="ghost" size="icon" className="absolute top-4 right-4">

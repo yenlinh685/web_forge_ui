@@ -143,7 +143,7 @@ const HomePage = () => {
                 <motion.h2
                     className="text-3xl leading-10 font-bold"
                     initial={{ opacity: 0, y: 10 }}
-                    transition={{ duration: 0.5, delay: 1.2 }}
+                    transition={{ duration: 0.5 }}
                     whileInView={{
                         opacity: 1,
                         y: 0,
@@ -157,7 +157,7 @@ const HomePage = () => {
                 <motion.p
                     className="text-muted-foreground mt-3 sm:max-w-1/2"
                     initial={{ opacity: 0, x: -10 }}
-                    transition={{ duration: 0.5, delay: 1.2 }}
+                    transition={{ duration: 0.5 }}
                     whileInView={{
                         opacity: 1,
                         x: 0,
@@ -186,6 +186,7 @@ const HomePage = () => {
                             alt=""
                             fill
                             className="object-cover opacity-100 transition-all duration-500"
+                            loading="eager"
                         />
                     </div>
                     <div className="relative z-10 flex w-full max-w-3xl items-center justify-between">
@@ -217,10 +218,34 @@ const HomePage = () => {
             <section className="py-24 shadow-xs sm:px-10">
                 <div className="w-full justify-between sm:flex sm:items-center">
                     <div className="flex-1">
-                        <h1 className="text-4xl leading-10 font-bold">Khóa Học & Dự Án</h1>
-                        <p className="text-muted-foreground mt-2 sm:max-w-[75%]">
+                        <motion.h1
+                            initial={{ opacity: 0, y: -10 }}
+                            transition={{ duration: 0.5 }}
+                            whileInView={{
+                                opacity: 1,
+                                y: 0,
+                            }}
+                            viewport={{
+                                once: true,
+                            }}
+                            className="text-4xl leading-10 font-bold"
+                        >
+                            Khóa Học & Dự Án
+                        </motion.h1>
+                        <motion.p
+                            initial={{ opacity: 0, x: -10 }}
+                            transition={{ duration: 0.5 }}
+                            whileInView={{
+                                opacity: 1,
+                                x: 0,
+                            }}
+                            viewport={{
+                                once: true,
+                            }}
+                            className="text-muted-foreground mt-2 sm:max-w-[75%]"
+                        >
                             Áp dụng kiến thức ngay lập tức vào các dự án thực tế.
-                        </p>
+                        </motion.p>
                     </div>
 
                     <div className="flex w-full justify-end sm:w-fit">

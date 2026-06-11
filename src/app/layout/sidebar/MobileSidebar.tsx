@@ -1,6 +1,5 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
 import { Menu, Plus, Search, X } from 'lucide-react'
 
 import { SIDEBAR_ITEMS } from './Sidebar'
@@ -22,8 +21,6 @@ import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 
 const MobileSidebar = () => {
-    const router = useRouter()
-
     const currentUser = useAppSelector(selectCurrentUser)
 
     return (
@@ -44,28 +41,6 @@ const MobileSidebar = () => {
                     <DrawerTitle className="font-bold">H9N</DrawerTitle>
                     <DrawerDescription>Learn - Build - Together</DrawerDescription>
                 </DrawerHeader>
-
-                {!currentUser && (
-                    <div className="mt-4 flex w-full items-center gap-2">
-                        <Button
-                            variant={'ghost'}
-                            className="flex-1"
-                            onClick={() => {
-                                router.push(`/auth/login?redirect_to=${window.location.pathname}`)
-                            }}
-                        >
-                            Đăng nhập
-                        </Button>
-                        <Button
-                            className="flex-1"
-                            onClick={() => {
-                                router.push(`/auth/register?redirect_to=${window.location.pathname}`)
-                            }}
-                        >
-                            Đăng ký
-                        </Button>
-                    </div>
-                )}
 
                 <div className="mt-6 flex flex-col pt-0 pb-4">
                     {currentUser ? (

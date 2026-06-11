@@ -121,18 +121,19 @@ const TermsPage = () => {
                             được truyền qua công nghệ Lớp cổng bảo mật (SSL/TLS).
                         </p>
 
-                        <div className="mt-4 flex items-center gap-4">
+                        <div className="mt-4 gap-4 md:flex md:items-center">
                             <Image
                                 src="/static/secure_data_infrastructure.png"
                                 width={0}
                                 height={0}
                                 alt="Secure Data Infrastructure"
                                 sizes="100vw"
-                                className="h-48 w-84.5"
+                                className="h-48 w-full rounded-xl object-cover md:w-84.5"
+                                loading="eager"
                             />
 
-                            <div className="border-chart-4 border-l-4">
-                                <p className="ml-6">
+                            <div className="border-chart-4 mt-6 border-t-4 pt-6 md:border-t-0 md:border-l-4 md:pt-0">
+                                <p className="md:ml-6">
                                     {' '}
                                     Các giao thức mã hóa của chúng tôi được kiểm tra thường xuyên bởi các công ty bảo
                                     mật độc lập để đảm bảo H9N Learning vẫn là một pháo đài cho dữ liệu trí tuệ của bạn.
