@@ -81,7 +81,7 @@ const Interaction = ({ className = '', accessToken }: InteractionProps) => {
                             </Button>
                         </TooltipTrigger>
                         <TooltipContent>
-                            <p>Promodo</p>
+                            <p>Pomodoro</p>
                         </TooltipContent>
                     </Tooltip>
 

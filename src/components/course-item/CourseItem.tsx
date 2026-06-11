@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { Users } from 'lucide-react'
 
 import { Button } from '../ui/button'
 import { Separator } from '../ui/separator'
@@ -37,7 +38,11 @@ interface CourseItemProps {
 
 const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
     return (
-        <div className="flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white" ref={ref}>
+        <div className="relative flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white" ref={ref}>
+            <div className="bg-chart-5 absolute top-2 left-3 rounded-md px-3 py-1">
+                <p className="text-xs font-medium text-white">{course.tag}</p>
+            </div>
+
             <Image src={course.thumbnail_url} alt="" className="aspect-video object-cover" width={1000} height={1000} />
             <div className="flex flex-1 flex-col p-6">
                 <div className="flex-1">
@@ -62,7 +67,11 @@ const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
                     <p className="mt-2 line-clamp-2 h-10 text-sm text-gray-600">{course.description}</p>
                 </div>
                 <Separator className="my-4" />
-                <div className="flex w-full justify-end">
+                <div className="flex w-full items-center justify-between">
+                    <p className="flex items-center gap-1 text-sm font-semibold">
+                        <Users className="size-4" />
+                        {course.student_count} học viên
+                    </p>
                     <Button
                         variant={course.is_joined ? 'outline' : 'default'}
                         className={cn({

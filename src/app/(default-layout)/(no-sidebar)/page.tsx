@@ -4,7 +4,7 @@ import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import { ArrowRight, CodeXml } from 'lucide-react'
+import { ArrowRight, ChartSpline, CodeXml, Plus, SquareTerminal } from 'lucide-react'
 
 import { useQuery } from '@tanstack/react-query'
 import CourseItem from '~/components/course-item/CourseItem'
@@ -215,7 +215,87 @@ const HomePage = () => {
                     </div>
                 </motion.div>
             </section>
-            <section className="py-24 shadow-xs sm:px-10">
+
+            <section className="grid grid-cols-12 gap-6 py-24 shadow-xs sm:px-10 md:gap-10">
+                <motion.div
+                    initial={{ opacity: 0, y: -20 }}
+                    transition={{ duration: 0.5 }}
+                    whileInView={{
+                        opacity: 1,
+                        y: 0,
+                    }}
+                    viewport={{
+                        once: true,
+                    }}
+                    className="col-span-12 flex flex-col gap-10 rounded-xl border border-[#E2E8F0] p-6 sm:p-10 md:col-span-7 lg:flex-row lg:items-center"
+                >
+                    <div className="flex flex-col gap-4">
+                        <ChartSpline size={20} strokeWidth={2.8} className="text-chart-4" />
+
+                        <h2 className="text-2xl font-semibold">Lộ trình học tập (Roadmap)</h2>
+
+                        <p className="text-muted-foreground xl:max-w-2/3">
+                            Đừng chỉ học rời rạc. Chúng tôi xây dựng các &apos;Learning Paths&apos; dựa trên mục tiêu
+                            nghề nghiệp của bạn.
+                        </p>
+                    </div>
+
+                    <ButtonAnimate
+                        initial={{ opacity: 0, x: 20 }}
+                        transition={{ duration: 0.7, delay: 0.5 }}
+                        whileInView={{
+                            opacity: 1,
+                            x: 0,
+                        }}
+                        viewport={{
+                            once: true,
+                        }}
+                        variant="default"
+                        className="bg-chart-5 hover:bg-chart-4 w-fit px-6 py-5 transition-colors"
+                    >
+                        Khám phá Roadmap ngay
+                    </ButtonAnimate>
+                </motion.div>
+                <motion.div
+                    initial={{ opacity: 0, y: 20 }}
+                    transition={{ duration: 0.5 }}
+                    whileInView={{
+                        opacity: 1,
+                        y: 0,
+                    }}
+                    viewport={{
+                        once: true,
+                    }}
+                    className="col-span-12 flex flex-col gap-4 rounded-xl border border-[#E2E8F0] p-10 md:col-span-5"
+                >
+                    <SquareTerminal size={20} strokeWidth={2.8} className="text-chart-4" />
+
+                    <h2 className="text-2xl font-semibold">Dự án thực chiến</h2>
+
+                    <p className="text-muted-foreground">
+                        Xây dựng sản phẩm thực tế từ ngày đầu. Không gian 24/7 để bạn code cùng bạn bè. Live-share code
+                        và tài liệu dùng chung.
+                    </p>
+
+                    <ButtonAnimate
+                        initial={{ opacity: 0, y: 20 }}
+                        transition={{ duration: 0.7, delay: 0.5 }}
+                        whileInView={{
+                            opacity: 1,
+                            y: 0,
+                        }}
+                        viewport={{
+                            once: true,
+                        }}
+                        className="w-fit px-6 py-5 transition-colors"
+                    >
+                        <Plus />
+                        Tạo dự án
+                    </ButtonAnimate>
+                </motion.div>
+            </section>
+
+            <section className="hero-background py-24 shadow-xs sm:px-10">
                 <div className="w-full justify-between sm:flex sm:items-center">
                     <div className="flex-1">
                         <motion.h1
