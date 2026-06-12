@@ -53,7 +53,7 @@ const MobileSidebar = () => {
                             <DrawerClose asChild>
                                 <Button className="w-full py-5" variant={'secondary'}>
                                     <Search />
-                                    Tìm kiếm khóa học
+                                    Tìm kiếm
                                 </Button>
                             </DrawerClose>
                         </MobileSearch>
