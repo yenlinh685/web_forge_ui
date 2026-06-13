@@ -36,8 +36,6 @@ const Search = ({ className = '' }: SearchProps) => {
                 }
                 const res = await searchServices.search({ q: debounceValue })
 
-                console.log(Object.keys(res.data))
-
                 setSearchResult(res)
             } catch (error) {
                 handleApiError(error)

@@ -20,6 +20,10 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig)
 
 // Initialize Firebase Authentication and get a reference to the service
-export const firebaseAuth = getAuth(app)
-export const googleProvider = new GoogleAuthProvider()
-export const githubProvider = new GithubAuthProvider()
+const firebaseAuth = getAuth(app)
+const googleProvider = new GoogleAuthProvider()
+googleProvider.addScope('email')
+
+const githubProvider = new GithubAuthProvider()
+
+export { firebaseAuth, githubProvider, googleProvider }

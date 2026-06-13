@@ -6,8 +6,6 @@ export const getErrMessageFromAPI = (error: any) => {
 
     if (error instanceof AxiosError) {
         if (error.response?.status === 422 && Array.isArray(error.response.data.error)) {
-            console.log(error.response.data.error)
-
             interface ValidationError {
                 code: string
                 field: string
@@ -29,8 +27,6 @@ export const getErrMessageFromAPI = (error: any) => {
             message = 'Có lỗi xảy ra, vui lòng thử lại sau hoặc liên hệ admin để xử lí'
         }
     } else {
-        console.log({ error })
-
         message = error.message
     }
 

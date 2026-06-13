@@ -1,8 +1,9 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { Bell, LogOut, SearchIcon, Timer } from 'lucide-react'
+import { LogOut, SearchIcon, Timer } from 'lucide-react'
 
+import Notification from './components/Notification'
 import { SIDEBAR_ITEMS } from '~/app/layout/sidebar/Sidebar'
 import MobileSearch from '~/components/mobile-search/MobileSearch'
 import { Button } from '~/components/ui/button'
@@ -85,16 +86,7 @@ const Interaction = ({ className = '', accessToken }: InteractionProps) => {
                         </TooltipContent>
                     </Tooltip>
 
-                    <Tooltip>
-                        <TooltipTrigger asChild>
-                            <Button variant="ghost" size="icon">
-                                <Bell size={28} className="mt-1 size-5" />
-                            </Button>
-                        </TooltipTrigger>
-                        <TooltipContent>
-                            <p>Thông báo</p>
-                        </TooltipContent>
-                    </Tooltip>
+                    <Notification />
 
                     <DropdownMenu modal={false}>
                         <DropdownMenuTrigger asChild>

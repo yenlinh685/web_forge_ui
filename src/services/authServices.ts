@@ -19,6 +19,8 @@ export const loginWithToken = async (
 export const loginWithGoogle = async () => {
     const credential = await signInWithPopup(config.firebaseAuth, config.googleProvider)
 
+    console.log(credential)
+
     const token = await credential.user.getIdToken()
 
     const res = await loginWithToken(token)
