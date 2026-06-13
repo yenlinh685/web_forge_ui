@@ -37,6 +37,7 @@ const Search = ({ className = '' }: SearchProps) => {
                 const res = await searchServices.search({ q: debounceValue })
 
                 setSearchResult(res)
+                setShowResult(true)
             } catch (error) {
                 handleApiError(error)
             }
