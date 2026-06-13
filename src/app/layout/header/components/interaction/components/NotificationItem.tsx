@@ -12,22 +12,23 @@ import { NotificationResponse } from '~/types/notification.type'
 
 interface NotificationItemProps {
     notification: NotificationResponse['data'][0]
+    queryParams: {
+        limit: number
+    }
 }
 
-const LIMIT = 20 // sync value with limit in Notification.tsx component
-
-const NotificationItem: React.FC<NotificationItemProps> = ({ notification }) => {
+const NotificationItem: React.FC<NotificationItemProps> = ({ notification, queryParams }) => {
     const { mutate: markAsRead } = useMutation({
         mutationFn: () => notificationServices.markAsRead(notification.id),
         onMutate: async (notificationId: string) => {
-            await queryClient.cancelQueries({ queryKey: queryKeys.notifications.list({ limit: LIMIT }) })
+            await queryClient.cancelQueries({ queryKey: queryKeys.notifications.list(queryParams) })
 
             const previousData = queryClient.getQueryData<InfiniteData<NotificationResponse>>(
-                queryKeys.notifications.list({ limit: LIMIT }),
+                queryKeys.notifications.list(queryParams),
             )
 
             queryClient.setQueryData<InfiniteData<NotificationResponse>>(
-                queryKeys.notifications.list({ limit: LIMIT }),
+                queryKeys.notifications.list(queryParams),
                 (oldData) => {
                     if (!oldData) {
                         return oldData
@@ -59,7 +60,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification }) => 
             return { previousData }
         },
         onError: (err, _, context) => {
-            queryClient.setQueryData(queryKeys.notifications.list({ limit: LIMIT }), context?.previousData)
+            queryClient.setQueryData(queryKeys.notifications.list(queryParams), context?.previousData)
         },
     })
 

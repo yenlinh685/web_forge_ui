@@ -20,6 +20,8 @@ import { NotificationResponse } from '~/types/notification.type'
 
 const LIMIT = 20
 
+const queryParams = { limit: LIMIT }
+
 const Notification = () => {
     const currentUser = useAppSelector(selectCurrentUser)
 
@@ -30,7 +32,7 @@ const Notification = () => {
         fetchNextPage,
         hasNextPage,
     } = useInfiniteQuery({
-        queryKey: queryKeys.notifications.list({ limit: LIMIT }),
+        queryKey: queryKeys.notifications.list(queryParams),
         queryFn: ({ pageParam }) =>
             notificationServices.getNotifications({
                 limit: LIMIT,
@@ -138,7 +140,13 @@ const Notification = () => {
                             notifications.pages
                                 .flatMap((page) => page.data)
                                 .map((notification) => {
-                                    return <NotificationItem key={notification.id} notification={notification} />
+                                    return (
+                                        <NotificationItem
+                                            key={notification.id}
+                                            notification={notification}
+                                            queryParams={queryParams}
+                                        />
+                                    )
                                 })}
                     </InfiniteScroll>
                 </ScrollArea>
