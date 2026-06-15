@@ -13,7 +13,7 @@ import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
 import * as searchServices from '~/services/SearchService'
 import { ApiResponse } from '~/types/apiResponse.type'
-import { SearchResult, SearchTypes } from '~/types/search.type'
+import { SearchModel, SearchResult, SearchTypes } from '~/types/search.type'
 
 interface SearchProps {
     className?: string
@@ -75,7 +75,7 @@ const Search = ({ className = '' }: SearchProps) => {
                                         <p className="ml-2 text-sm font-medium">{keyMapping[key]}</p>
 
                                         <div className="mt-2 flex cursor-pointer flex-col gap-1">
-                                            {searchResult?.data[key].map((item) => {
+                                            {searchResult?.data[key].map((item: SearchModel) => {
                                                 return (
                                                     <div
                                                         className="hover:bg-muted flex items-center gap-3 rounded-md p-2"
@@ -141,7 +141,7 @@ const Search = ({ className = '' }: SearchProps) => {
             <div className={cn('relative w-full max-w-100', className)}>
                 <SearchIcon size={18} className="absolute top-1/2 left-3 -translate-y-1/2 text-slate-600" />
                 <Input
-                    placeholder="Tìm kiếm khóa học, phòng học ..."
+                    placeholder="Tìm kiếm khóa học, dự án ..."
                     className="w-full rounded-full py-5 pl-9"
                     onChange={handleChange}
                     onFocus={handleFocus}

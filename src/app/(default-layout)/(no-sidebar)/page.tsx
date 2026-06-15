@@ -117,15 +117,17 @@ const HomePage = () => {
                     </motion.p>
 
                     <div className="mt-10 flex items-center gap-4">
-                        <ButtonAnimate
-                            initial={{ opacity: 0, x: -20 }}
-                            transition={{ duration: 0.8, delay: 2 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true }}
-                            className="hover:bg-chart-4 px-8 py-5 transition-colors"
-                        >
-                            Bắt đầu ngay <ArrowRight className="size-4" />
-                        </ButtonAnimate>
+                        <Link href={'/courses'}>
+                            <ButtonAnimate
+                                initial={{ opacity: 0, x: -20 }}
+                                transition={{ duration: 0.8, delay: 2 }}
+                                whileInView={{ opacity: 1, x: 0 }}
+                                viewport={{ once: true }}
+                                className="px-8 py-5 transition-colors"
+                            >
+                                Bắt đầu ngay <ArrowRight className="size-4" />
+                            </ButtonAnimate>
+                        </Link>
                         <ButtonAnimate
                             initial={{ opacity: 0, x: 20 }}
                             transition={{ duration: 0.8, delay: 2 }}
@@ -134,7 +136,7 @@ const HomePage = () => {
                             variant="outline"
                             className="px-8 py-5 transition-colors"
                         >
-                            Khám phá
+                            Khám phá lộ trình
                         </ButtonAnimate>
                     </div>
                 </div>

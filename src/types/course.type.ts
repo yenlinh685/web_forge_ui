@@ -1,7 +1,13 @@
 import { BaseModel } from './apiResponse.type'
 
-export type CourseLevel = 'BEGINNER' | 'INTERMEDIATE' | 'ADVANCED'
-export type CourseStatus = 'ARCHIVED' | 'PUBLISHED'
+export const COURSE_LEVELS = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const
+export const COURSE_STATUS = ['PUBLISHED', 'ARCHIVED'] as const
+
+export type CourseLevel = (typeof COURSE_LEVELS)[number]
+export type CourseStatus = (typeof COURSE_STATUS)[number]
+export interface CourseTagModel extends BaseModel {
+    name: string
+}
 
 export interface CourseModel extends BaseModel {
     thumbnail_url: string
@@ -12,7 +18,7 @@ export interface CourseModel extends BaseModel {
     status: CourseStatus
     sort_order: number
     slug: string
-    tag: string
+    tag: CourseTagModel
     student_count: number
     is_joined?: boolean
 }

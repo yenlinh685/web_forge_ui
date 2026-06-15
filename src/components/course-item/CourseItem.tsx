@@ -40,7 +40,7 @@ const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
     return (
         <div className="relative flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white" ref={ref}>
             <div className="bg-chart-5 absolute top-2 left-3 rounded-md px-3 py-1">
-                <p className="text-xs font-medium text-white">{course.tag}</p>
+                <p className="text-xs font-medium text-white">{course.tag.name}</p>
             </div>
 
             <Image src={course.thumbnail_url} alt="" className="aspect-video object-cover" width={1000} height={1000} />

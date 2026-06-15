@@ -5,7 +5,7 @@ const DefaultLayout = async ({ children }: { children: React.ReactNode }) => {
         <div className="min-h-dvh bg-[#F7F9FB]">
             <Header />
 
-            <div className="flex min-h-dvh flex-1 pt-(--header-height)">{children}</div>
+            <div className="flex min-h-dvh pt-(--header-height)">{children}</div>
         </div>
     )
 }

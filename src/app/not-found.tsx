@@ -1,11 +1,10 @@
 'use client'
 
-import React from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
-import { ArrowLeft, ArrowRight, HelpCircle, Home, Terminal } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Home, Terminal } from 'lucide-react'
 
 import { Button } from '~/components/ui/button'
 

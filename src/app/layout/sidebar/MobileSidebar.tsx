@@ -31,7 +31,7 @@ const MobileSidebar = () => {
                 </Button>
             </DrawerTrigger>
 
-            <DrawerContent className="w-full! max-w-75! px-4">
+            <DrawerContent className="w-full! max-w-75! overflow-y-scroll px-4">
                 <DrawerClose autoFocus asChild>
                     <Button variant={'ghost'} size={'icon'} className="absolute top-4 right-4">
                         <X size={28} className="size-5" />
