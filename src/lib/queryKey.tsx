@@ -5,6 +5,7 @@ export const queryKeys = {
     courses: {
         all: ['courses'] as const,
         list: (params: Partial<CourseListParams>) => ['courses', 'list', params] as const,
+        detail: (slug: string) => ['courses', 'detail', slug] as const,
     },
     notifications: {
         all: ['notifications'] as const,

@@ -1,5 +1,5 @@
 import { ResponsePagination } from '~/types/apiResponse.type'
-import { CourseModel, CourseTagModel } from '~/types/course.type'
+import { ChapterModel, CourseModel, CourseTagModel, LessonModel, ProgressModel } from '~/types/course.type'
 import { CourseCategoryModel } from '~/types/courseCategory.type'
 import axiosClient from '~/utils/axiosClient'
 
@@ -38,6 +38,7 @@ export const getCourses = async ({
 }
 
 import { ApiResponse } from '~/types/apiResponse.type'
+import { UserModel } from '~/types/user.type'
 
 export const getCategories = async (): Promise<ApiResponse<CourseCategoryModel[]>> => {
     const response = await axiosClient.get('/courses/categories')
@@ -46,5 +47,22 @@ export const getCategories = async (): Promise<ApiResponse<CourseCategoryModel[]
 
 export const getAllTags = async (): Promise<ApiResponse<CourseTagModel[]>> => {
     const response = await axiosClient.get('/courses/tags')
+    return response.data
+}
+
+export interface CourseDetailResponse extends CourseModel {
+    chapters: (ChapterModel & {
+        lessons: (LessonModel & {
+            progress?: ProgressModel
+            video?: {
+                duration: number
+            }
+        })[]
+    })[]
+    creator?: UserModel
+}
+
+export const getCourseBySlug = async (slug: string): Promise<ApiResponse<CourseDetailResponse>> => {
+    const response = await axiosClient.get(`/courses/${slug}`)
     return response.data
 }

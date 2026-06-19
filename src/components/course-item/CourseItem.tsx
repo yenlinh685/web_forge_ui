@@ -1,4 +1,8 @@
+'use client'
+
 import Image from 'next/image'
+import Link from 'next/link'
+import { motion } from 'framer-motion'
 import { Users } from 'lucide-react'
 
 import { Button } from '../ui/button'
@@ -38,51 +42,61 @@ interface CourseItemProps {
 
 const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
     return (
-        <div className="relative flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white" ref={ref}>
-            <div className="bg-chart-5 absolute top-2 left-3 rounded-md px-3 py-1">
-                <p className="text-xs font-medium text-white">{course.tag.name}</p>
-            </div>
+        <Link href={`/courses/${course.slug}`}>
+            <motion.div
+                whileHover={{ scale: 1.01 }}
+                animate={{ scale: 1 }}
+                transition={{ duration: 0.2 }}
+                className="relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white transition-shadow duration-200 hover:shadow-xl"
+                ref={ref}
+            >
+                <div className="bg-chart-5 absolute top-2 left-3 rounded-md px-3 py-1">
+                    <p className="text-xs font-medium text-white">{course.tag.name}</p>
+                </div>
 
-            <Image src={course.thumbnail_url} alt="" className="aspect-video object-cover" width={1000} height={1000} />
-            <div className="flex flex-1 flex-col p-6">
-                <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                        <p
-                            className="line-clamp-1 text-sm leading-4 font-semibold uppercase"
-                            style={{
-                                color: RANDOM_COLORS[stringToIndex(course.category.name, RANDOM_COLORS.length)],
-                            }}
-                        >
-                            {course.category.name}
-                        </p>
+                <Image
+                    src={course.thumbnail_url}
+                    alt=""
+                    className="aspect-video object-cover"
+                    width={1000}
+                    height={1000}
+                    loading="eager"
+                />
+                <div className="flex flex-1 flex-col p-6">
+                    <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                            <p
+                                className="line-clamp-1 text-sm leading-4 font-semibold uppercase"
+                                style={{
+                                    color: RANDOM_COLORS[stringToIndex(course.category.name, RANDOM_COLORS.length)],
+                                }}
+                            >
+                                {course.category.name}
+                            </p>
 
-                        <div className="size-1 rounded-full bg-gray-300" />
-                        <p className="flex items-center gap-1 text-sm leading-4 font-medium whitespace-nowrap">
-                            <span className="hidden md:block">Cấp độ:</span> {levelMatch[course.level]}
-                        </p>
+                            <div className="size-1 rounded-full bg-gray-300" />
+                            <p className="flex items-center gap-1 text-sm leading-4 font-medium whitespace-nowrap">
+                                <span className="hidden md:block">Cấp độ:</span> {levelMatch[course.level]}
+                            </p>
+                        </div>
+
+                        <h3 className="mt-3 line-clamp-2 text-2xl font-bold">{course.title}</h3>
+
+                        <p className="mt-2 line-clamp-2 h-10 text-sm text-gray-600">{course.description}</p>
                     </div>
-
-                    <h3 className="mt-3 line-clamp-2 text-2xl font-bold">{course.title}</h3>
-
-                    <p className="mt-2 line-clamp-2 h-10 text-sm text-gray-600">{course.description}</p>
+                    <Separator className="my-4" />
+                    <div className="flex w-full items-center justify-between">
+                        <p className="flex items-center gap-1 text-sm font-semibold">
+                            <Users className="size-4" />
+                            {course.student_count} học viên
+                        </p>
+                        <Button className={cn('border-chart-4 text-chart-4 hover:text-chart-4')} variant={'outline'}>
+                            Xem chi tiết
+                        </Button>
+                    </div>
                 </div>
-                <Separator className="my-4" />
-                <div className="flex w-full items-center justify-between">
-                    <p className="flex items-center gap-1 text-sm font-semibold">
-                        <Users className="size-4" />
-                        {course.student_count} học viên
-                    </p>
-                    <Button
-                        variant={course.is_joined ? 'outline' : 'default'}
-                        className={cn({
-                            'border-chart-4 text-chart-4 hover:text-chart-4': course.is_joined,
-                        })}
-                    >
-                        {course.is_joined ? 'Xem chi tiết' : 'Tham gia ngay'}
-                    </Button>
-                </div>
-            </div>
-        </div>
+            </motion.div>
+        </Link>
     )
 }
 

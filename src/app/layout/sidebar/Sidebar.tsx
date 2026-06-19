@@ -32,7 +32,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
         icon: Clapperboard,
         label: 'Khóa học',
-        href: '/',
+        href: '/courses',
         requireAuth: false,
     },
     {

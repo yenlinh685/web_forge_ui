@@ -331,7 +331,7 @@ const HomePage = () => {
                     </div>
 
                     <div className="flex w-full justify-end sm:w-fit">
-                        <Link href={'/'}>
+                        <Link href={'/courses'}>
                             <Button variant={'link'} className="text-chart-4 mt-4 sm:mt-0">
                                 Xem tất cả <ArrowRight />
                             </Button>

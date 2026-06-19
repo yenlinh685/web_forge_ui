@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { LogOut, SearchIcon, Timer } from 'lucide-react'
 
@@ -98,9 +99,11 @@ const Interaction = ({ className = '', accessToken }: InteractionProps) => {
                             <DropdownMenuGroup>
                                 {SIDEBAR_ITEMS.map((item, index) => {
                                     return (
-                                        <DropdownMenuItem key={index}>
-                                            <item.icon />
-                                            {item.label}
+                                        <DropdownMenuItem key={index} asChild>
+                                            <Link href={item.href}>
+                                                <item.icon />
+                                                {item.label}
+                                            </Link>
                                         </DropdownMenuItem>
                                     )
                                 })}

@@ -22,6 +22,7 @@ const nextConfig: NextConfig = {
             },
         ],
     },
+    allowedDevOrigins: ['h9n.dev'],
 }
 
 export default nextConfig

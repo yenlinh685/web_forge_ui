@@ -21,4 +21,28 @@ export interface CourseModel extends BaseModel {
     tag: CourseTagModel
     student_count: number
     is_joined?: boolean
+    detail: string
+}
+
+export interface ChapterModel extends BaseModel {
+    course_id: string
+    title: string
+    order: number
+    duration?: number
+}
+
+export interface LessonModel extends BaseModel {
+    chapter_id: string
+    uploaded_by: string
+    title: string
+    content: string
+    order: number
+    type: 'VIDEO' | 'CODING' | 'QUESTION'
+}
+
+export interface ProgressModel extends BaseModel {
+    user_id: string
+    lesson_id: string
+    status: 'IN_PROGRESS' | 'COMPLETED'
+    completed_at: Date | null
 }
