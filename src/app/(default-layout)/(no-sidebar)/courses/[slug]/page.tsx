@@ -1,8 +1,11 @@
 'use client'
 
+import { useEffect } from 'react'
 import Image from 'next/image'
-import { useParams } from 'next/navigation'
+import Link from 'next/link'
+import { useParams, useRouter } from 'next/navigation'
 import { FileText, Infinity } from 'lucide-react'
+import { toast } from 'sonner'
 
 import { useQuery } from '@tanstack/react-query'
 import CourseAccordion from '~/components/course-accordion/CourseAccordion'
@@ -11,11 +14,23 @@ import { Button } from '~/components/ui/button'
 import { Separator } from '~/components/ui/separator'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
 import formatDuration from '~/helper/formatDuration'
+import handleApiError from '~/helper/handleApiError'
 import { queryKeys } from '~/lib/queryKey'
+import { selectCurrentUser } from '~/redux/selector'
+import { useAppSelector } from '~/redux/types'
 import * as courseServices from '~/services/courseServices'
 
+const courseLevelMapping = {
+    BEGINNER: 'Cơ bản',
+    INTERMEDIATE: 'Trung cấp',
+    ADVANCED: 'Nâng cao',
+}
+
 const CourseDetailPage = () => {
+    const currentUser = useAppSelector(selectCurrentUser)
+
     const { slug } = useParams()
+    const router = useRouter()
 
     const { data: course } = useQuery({
         queryKey: queryKeys.courses.detail(slug as string),
@@ -23,13 +38,29 @@ const CourseDetailPage = () => {
         enabled: !!slug,
     })
 
-    const courseLevelMapping = {
-        BEGINNER: 'Cơ bản',
-        INTERMEDIATE: 'Trung cấp',
-        ADVANCED: 'Nâng cao',
-    }
+    useEffect(() => {
+        // check if user is logged in and registered -> redirect to lesson page
+        if (currentUser && course?.data.is_joined) {
+            router.push(`/learning/${course.data.slug}`)
+        }
+    }, [course, currentUser, router])
 
-    console.log('re-render')
+    const handleRegisterCourse = async () => {
+        try {
+            await courseServices.registerCourse({
+                courseId: course?.data.id as string,
+            })
+
+            toast.success('Đăng kí khóa học thành công')
+
+            // redirect to learning page after 2 seconds
+            setTimeout(() => {
+                router.push(`/learning/${course?.data.slug}`)
+            }, 2000)
+        } catch (error) {
+            handleApiError(error)
+        }
+    }
 
     return (
         <div className="px-0 py-12 sm:px-8">
@@ -102,7 +133,15 @@ const CourseDetailPage = () => {
                 <div className="h-fit min-w-70 space-y-4 rounded-xl border border-b p-8 shadow-md lg:min-w-80">
                     <h2 className="text-4xl leading-10 font-bold">Miễn phí</h2>
 
-                    <Button className="w-full py-5">Đăng ký ngay</Button>
+                    {!currentUser ? (
+                        <Link href={'/auth/login'}>
+                            <Button className="w-full py-5">Đăng ký ngay</Button>
+                        </Link>
+                    ) : (
+                        <Button className="w-full py-5" onClick={handleRegisterCourse}>
+                            Đăng ký ngay
+                        </Button>
+                    )}
 
                     <small className="block text-center">Bắt đầu học ngay khi đăng ký</small>
 

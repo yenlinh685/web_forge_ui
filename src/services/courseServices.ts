@@ -66,3 +66,9 @@ export const getCourseBySlug = async (slug: string): Promise<ApiResponse<CourseD
     const response = await axiosClient.get(`/courses/${slug}`)
     return response.data
 }
+
+export const registerCourse = async ({ courseId }: { courseId: string }): Promise<ApiResponse<CourseModel>> => {
+    const response = await axiosClient.post(`/courses/${courseId}/register`)
+
+    return response.data
+}

@@ -18,7 +18,7 @@ const CourseAccordion: React.FC<CourseAccordionProps> = ({ course }) => {
 
     useEffect(() => {
         if (course) {
-            let lastLesson = course.data.chapters[0]?.lessons[0]
+            let lastLesson = course.data.chapters[0]?.lessons[0] ?? null
 
             for (let i = 0; i < course.data.chapters.length; i++) {
                 const chapter = course.data.chapters[i]
@@ -42,7 +42,9 @@ const CourseAccordion: React.FC<CourseAccordionProps> = ({ course }) => {
                 }
             }
 
-            setDefaultExpandChapter(lastLesson.chapter_id)
+            if (lastLesson) {
+                setDefaultExpandChapter(lastLesson.chapter_id)
+            }
         }
     }, [course])
 

@@ -42,7 +42,7 @@ interface CourseItemProps {
 
 const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
     return (
-        <Link href={`/courses/${course.slug}`}>
+        <Link href={`${course.is_joined ? '/learning' : '/courses'}/${course.slug}`}>
             <motion.div
                 whileHover={{ scale: 1.01 }}
                 animate={{ scale: 1 }}
