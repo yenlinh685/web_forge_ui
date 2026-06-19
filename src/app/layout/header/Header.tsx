@@ -27,7 +27,7 @@ const Header = async () => {
                             priority
                         />
                     </Link>
-                    <h2 className="hidden text-sm font-bold uppercase sm:block">Learn - Build - Together</h2>
+                    <h2 className="hidden text-sm font-bold uppercase md:block">Learn - Build - Together</h2>
                 </div>
             </div>
 

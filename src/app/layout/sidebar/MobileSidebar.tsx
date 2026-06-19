@@ -2,7 +2,6 @@
 
 import { Menu, Plus, Search, X } from 'lucide-react'
 
-import { SIDEBAR_ITEMS } from './Sidebar'
 import LogoutButton from '~/app/layout/sidebar/components/logout-button/LogOutButton'
 import MobileSearch from '~/components/mobile-search/MobileSearch'
 import NavLink from '~/components/nav-link/NavLink'
@@ -17,6 +16,7 @@ import {
     DrawerTitle,
     DrawerTrigger,
 } from '~/components/ui/drawer'
+import { SIDEBAR_ITEMS } from '~/contants/sidebar'
 import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 
@@ -26,7 +26,7 @@ const MobileSidebar = () => {
     return (
         <Drawer direction="left">
             <DrawerTrigger asChild>
-                <Button variant={'ghost'} size={'icon'} className="sm:hidden">
+                <Button variant={'ghost'} size={'icon'} className="md:hidden">
                     <Menu />
                 </Button>
             </DrawerTrigger>

@@ -5,7 +5,6 @@ import { useRouter } from 'next/navigation'
 import { LogOut, SearchIcon, Timer } from 'lucide-react'
 
 import Notification from './components/Notification'
-import { SIDEBAR_ITEMS } from '~/app/layout/sidebar/Sidebar'
 import MobileSearch from '~/components/mobile-search/MobileSearch'
 import { Button } from '~/components/ui/button'
 import {
@@ -18,6 +17,7 @@ import {
 } from '~/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
+import { SIDEBAR_ITEMS } from '~/contants/sidebar'
 import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
 import { selectCurrentUser, selectIsAuthenticating } from '~/redux/selector'

@@ -1,18 +1,7 @@
 'use client'
 
 import React from 'react'
-import { LinkProps } from 'next/link'
-import {
-    Clapperboard,
-    FolderKanban,
-    FolderOpenDot,
-    LucideProps,
-    Map,
-    MessagesSquare,
-    Plus,
-    Settings,
-    User,
-} from 'lucide-react'
+import { Plus } from 'lucide-react'
 
 import NavLink from '~/components/nav-link/NavLink'
 import { Button } from '~/components/ui/button'
@@ -25,58 +14,7 @@ import {
     useSidebar,
 } from '~/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
-
-interface SidebarItem {
-    icon: React.ForwardRefExoticComponent<Omit<LucideProps, 'ref'> & React.RefAttributes<SVGSVGElement>>
-    label: string
-    href: LinkProps<string>['href']
-    requireAuth: boolean
-}
-
-export const SIDEBAR_ITEMS: SidebarItem[] = [
-    {
-        icon: FolderOpenDot,
-        label: 'Dự án của tôi',
-        href: '/',
-        requireAuth: true,
-    },
-    {
-        icon: Clapperboard,
-        label: 'Khóa học',
-        href: '/courses',
-        requireAuth: false,
-    },
-    {
-        icon: Map,
-        label: 'Roadmap',
-        href: '/',
-        requireAuth: false,
-    },
-    {
-        icon: FolderKanban,
-        label: 'Phân tích',
-        href: '/',
-        requireAuth: true,
-    },
-    {
-        icon: MessagesSquare,
-        label: 'Cộng đồng',
-        href: '/',
-        requireAuth: false,
-    },
-    {
-        icon: User,
-        label: 'Hồ sơ cá nhân',
-        href: '/',
-        requireAuth: true,
-    },
-    {
-        icon: Settings,
-        label: 'Cài đặt tài khoản',
-        href: '/',
-        requireAuth: true,
-    },
-]
+import { SIDEBAR_ITEMS } from '~/contants/sidebar'
 
 const SidebarComp = () => {
     const { state } = useSidebar()
