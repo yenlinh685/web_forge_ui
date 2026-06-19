@@ -5,6 +5,7 @@ import 'moment/locale/vi'
 import './globals.css'
 import QueryProvider from '~/components/react-query-provider/QueryProvider'
 import ReduxProvider from '~/components/redux-provider/ReduxProvider'
+import { SidebarProvider } from '~/components/ui/sidebar'
 import { Toaster } from '~/components/ui/sonner'
 import { TooltipProvider } from '~/components/ui/tooltip'
 import { cn } from '~/lib/utils'
@@ -41,7 +42,9 @@ export default function RootLayout({
                 <>
                     <ReduxProvider>
                         <QueryProvider>
-                            <TooltipProvider>{children}</TooltipProvider>
+                            <TooltipProvider>
+                                <SidebarProvider defaultOpen={false}>{children}</SidebarProvider>
+                            </TooltipProvider>
                         </QueryProvider>
                         <Toaster />
                     </ReduxProvider>
