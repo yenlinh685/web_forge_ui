@@ -43,7 +43,9 @@ export default function RootLayout({
                     <ReduxProvider>
                         <QueryProvider>
                             <TooltipProvider>
-                                <SidebarProvider defaultOpen={false}>{children}</SidebarProvider>
+                                <SidebarProvider defaultOpen={false}>
+                                    <div className="w-full">{children}</div>
+                                </SidebarProvider>
                             </TooltipProvider>
                         </QueryProvider>
                         <Toaster />

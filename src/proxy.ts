@@ -3,7 +3,7 @@ import { NextResponse } from 'next/server'
 import { errors, jwtVerify } from 'jose'
 
 const authRoutes = ['/auth/login', '/auth/register', '/auth/forgot-password', '/auth/reset-password', '/auth/verify']
-const protectedRoutes = ['/dashboard', '/profile', '/settings']
+const protectedRoutes = ['/dashboard', '/profile', '/settings', '/learning']
 const adminRoutes = ['/admin']
 
 const matchRoute = (routes: string[], pathname: string) => {
@@ -20,9 +20,9 @@ export async function proxy(request: NextRequest) {
     const isProtected = matchRoute(protectedRoutes, pathname)
     const isAdmin = matchRoute(adminRoutes, pathname)
 
-    // if user not login, and visit protected or admin route => redirect to login page
+    // if user not login, and visit protected or admin route => redirect to home page
     if (!token && (isProtected || isAdmin)) {
-        return NextResponse.redirect(new URL('/auth/login', request.url))
+        return NextResponse.redirect(new URL('/', request.url))
     }
 
     // if user login

@@ -34,10 +34,15 @@ const SidebarComp = () => {
                 </Tooltip>
             </SidebarHeader>
             <SidebarContent>
-                <Button className="w-full py-5">
-                    <Plus />
-                    <span className="group-data-[state=collapsed]:hidden">Tạo dự án </span>
-                </Button>
+                <Tooltip delayDuration={0}>
+                    <TooltipTrigger asChild>
+                        <Button className="w-full py-5">
+                            <Plus />
+                            <span className="group-data-[state=collapsed]:hidden">Tạo dự án </span>
+                        </Button>
+                    </TooltipTrigger>
+                    {isCollapsed && <TooltipContent side="right">Tạo dự án</TooltipContent>}
+                </Tooltip>
 
                 <div className="mt-6 flex flex-col gap-1">
                     {SIDEBAR_ITEMS.map((item, index) => {

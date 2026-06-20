@@ -2,12 +2,15 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { motion } from 'framer-motion'
 import { Users } from 'lucide-react'
 
 import { Button } from '../ui/button'
 import { Separator } from '../ui/separator'
 import { cn } from '~/lib/utils'
+import { selectCurrentUser } from '~/redux/selector'
+import { useAppSelector } from '~/redux/types'
 import { CourseModel } from '~/types/course.type'
 import { CourseCategoryModel } from '~/types/courseCategory.type'
 
@@ -41,15 +44,19 @@ interface CourseItemProps {
 }
 
 const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
+    const router = useRouter()
+
+    const currentUser = useAppSelector(selectCurrentUser)
+
     return (
-        <Link href={`${course.is_joined ? '/learning' : '/courses'}/${course.slug}`}>
-            <motion.div
-                whileHover={{ scale: 1.01 }}
-                animate={{ scale: 1 }}
-                transition={{ duration: 0.2 }}
-                className="relative flex cursor-pointer flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white transition-shadow duration-200 hover:shadow-xl"
-                ref={ref}
-            >
+        <motion.div
+            whileHover={{ scale: 1.01 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 0.2 }}
+            className="relative flex flex-col overflow-hidden rounded-lg border border-[#E2E8F0] bg-white transition-shadow duration-200 hover:shadow-xl"
+            ref={ref}
+        >
+            <Link href={`${currentUser ? '/learning' : '/courses'}/${course.slug}`} className="flex flex-1 flex-col">
                 <div className="bg-chart-5 absolute top-2 left-3 rounded-md px-3 py-1">
                     <p className="text-xs font-medium text-white">{course.tag.name}</p>
                 </div>
@@ -62,7 +69,7 @@ const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
                     height={1000}
                     loading="eager"
                 />
-                <div className="flex flex-1 flex-col p-6">
+                <div className="flex flex-1 flex-col px-6 pt-6">
                     <div className="flex-1">
                         <div className="flex items-center gap-2">
                             <p
@@ -84,19 +91,28 @@ const CourseItem: React.FC<CourseItemProps> = ({ course, ref }) => {
 
                         <p className="mt-2 line-clamp-2 h-10 text-sm text-gray-600">{course.description}</p>
                     </div>
-                    <Separator className="my-4" />
-                    <div className="flex w-full items-center justify-between">
-                        <p className="flex items-center gap-1 text-sm font-semibold">
-                            <Users className="size-4" />
-                            {course.student_count} học viên
-                        </p>
-                        <Button className={cn('border-chart-4 text-chart-4 hover:text-chart-4')} variant={'outline'}>
-                            Xem chi tiết
-                        </Button>
-                    </div>
                 </div>
-            </motion.div>
-        </Link>
+            </Link>
+
+            <div className="px-6 pb-6">
+                <Separator className="my-4" />
+                <div className="flex w-full items-center justify-between">
+                    <p className="flex items-center gap-1 text-sm font-semibold">
+                        <Users className="size-4" />
+                        {course.student_count} học viên
+                    </p>
+                    <Button
+                        className={cn('border-chart-4 text-chart-4 hover:text-chart-4')}
+                        variant={'outline'}
+                        onClick={() => {
+                            router.push(`/courses/${course.slug}`)
+                        }}
+                    >
+                        Xem chi tiết
+                    </Button>
+                </div>
+            </div>
+        </motion.div>
     )
 }
 

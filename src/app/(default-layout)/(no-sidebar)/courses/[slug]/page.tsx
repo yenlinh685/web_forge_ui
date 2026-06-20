@@ -1,6 +1,5 @@
 'use client'
 
-import { useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
@@ -38,14 +37,13 @@ const CourseDetailPage = () => {
         enabled: !!slug,
     })
 
-    useEffect(() => {
-        // check if user is logged in and registered -> redirect to lesson page
-        if (currentUser && course?.data.is_joined) {
-            router.push(`/learning/${course.data.slug}`)
-        }
-    }, [course, currentUser, router])
-
     const handleRegisterCourse = async () => {
+        // check if user is not logged in => redirect to login page
+        if (!currentUser) {
+            router.push(`/auth/login?redirect_to=${window.location.pathname}`)
+            return
+        }
+
         try {
             await courseServices.registerCourse({
                 courseId: course?.data.id as string,
@@ -133,9 +131,9 @@ const CourseDetailPage = () => {
                 <div className="h-fit min-w-70 space-y-4 rounded-xl border border-b p-8 shadow-md lg:min-w-80">
                     <h2 className="text-4xl leading-10 font-bold">Miễn phí</h2>
 
-                    {!currentUser ? (
-                        <Link href={'/auth/login'}>
-                            <Button className="w-full py-5">Đăng ký ngay</Button>
+                    {course?.data.is_joined ? (
+                        <Link href={`/learning/${course.data.slug}`}>
+                            <Button className="w-full py-5">Truy cập khóa học</Button>
                         </Link>
                     ) : (
                         <Button className="w-full py-5" onClick={handleRegisterCourse}>
@@ -143,7 +141,7 @@ const CourseDetailPage = () => {
                         </Button>
                     )}
 
-                    <small className="block text-center">Bắt đầu học ngay khi đăng ký</small>
+                    <small className="mt-4 block text-center">Bắt đầu học ngay khi đăng ký</small>
 
                     <Separator />
 
