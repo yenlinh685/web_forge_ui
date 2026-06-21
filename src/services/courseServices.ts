@@ -1,5 +1,5 @@
 import { ResponsePagination } from '~/types/apiResponse.type'
-import { ChapterModel, CourseModel, CourseTagModel, LessonModel, ProgressModel } from '~/types/course.type'
+import { ChapterModel, CourseModel, CourseTagModel, ProgressModel } from '~/types/course.type'
 import { CourseCategoryModel } from '~/types/courseCategory.type'
 import axiosClient from '~/utils/axiosClient'
 
@@ -38,6 +38,7 @@ export const getCourses = async ({
 }
 
 import { ApiResponse } from '~/types/apiResponse.type'
+import { LessonModel } from '~/types/lesson.type'
 import { UserModel } from '~/types/user.type'
 
 export const getCategories = async (): Promise<ApiResponse<CourseCategoryModel[]>> => {

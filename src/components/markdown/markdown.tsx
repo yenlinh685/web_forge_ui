@@ -1,10 +1,58 @@
-import React from 'react'
+'use client'
+
+import React, { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
+import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
+import { dracula } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import { Check, Copy } from 'lucide-react'
 import rehypeRaw from 'rehype-raw'
 import remarkGfm from 'remark-gfm'
 
 interface MarkdownProps {
     children: string
+}
+
+interface CodeBlockProps {
+    language: string
+    value: string
+}
+
+const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
+    const [copied, setCopied] = useState(false)
+
+    const handleCopy = async () => {
+        try {
+            await navigator.clipboard.writeText(value)
+            setCopied(true)
+            setTimeout(() => setCopied(false), 2000)
+        } catch (err) {
+            console.error('Failed to copy text: ', err)
+        }
+    }
+
+    return (
+        <div className="group selection-inverted relative my-2 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
+            <div className="absolute top-2 right-2 z-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+                <button
+                    onClick={handleCopy}
+                    className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-500 bg-zinc-700/80 text-white backdrop-blur-xs transition-all hover:bg-zinc-600 hover:text-white active:scale-95"
+                    title="Copy code"
+                    aria-label="Copy code"
+                >
+                    {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
+                </button>
+            </div>
+            <SyntaxHighlighter
+                style={dracula}
+                language={language}
+                PreTag="div"
+                showLineNumbers={true}
+                className="selection-inverted my-0! rounded-lg! text-sm!"
+            >
+                {value}
+            </SyntaxHighlighter>
+        </div>
+    )
 }
 
 const Markdown: React.FC<MarkdownProps> = ({ children }) => {
@@ -30,14 +78,27 @@ const Markdown: React.FC<MarkdownProps> = ({ children }) => {
                         {children}
                     </a>
                 ),
-                code: ({ children }) => (
-                    <code className="rounded bg-black/10 px-1 py-0.5 dark:bg-white/10">{children}</code>
-                ),
+                code: ({ className, children, ...props }) => {
+                    const match = /language-(\w+)/.exec(className || '')
+                    const codeString = String(children).replace(/\n$/, '')
+
+                    if (match) {
+                        return <CodeBlock language={match[1]} value={codeString} />
+                    }
+
+                    return (
+                        <code className="rounded px-1 py-0.5" {...props}>
+                            {children}
+                        </code>
+                    )
+                },
+                pre: ({ children }) => <>{children}</>,
                 blockquote: ({ children }) => (
                     <blockquote className="border-l-2 border-gray-300 pl-3 italic dark:border-gray-600">
                         {children}
                     </blockquote>
                 ),
+                hr: () => <hr className="my-3" />,
             }}
         >
             {children}

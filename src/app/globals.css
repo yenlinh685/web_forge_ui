@@ -11,9 +11,10 @@
     }
 }
 
-.selection-inverted::selection {
-    @apply bg-white;
-    @apply text-black;
+.selection-inverted::selection,
+.selection-inverted *::selection {
+    background-color: white !important;
+    color: black !important;
 }
 
 html {

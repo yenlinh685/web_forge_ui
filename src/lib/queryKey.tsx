@@ -17,4 +17,8 @@ export const queryKeys = {
     tags: {
         all: ['tags'] as const,
     },
+    lessons: {
+        all: ['lessons'] as const,
+        detail: (lessonId: string) => ['lessons', 'detail', lessonId] as const,
+    },
 } as const

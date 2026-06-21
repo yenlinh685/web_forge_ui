@@ -31,15 +31,6 @@ export interface ChapterModel extends BaseModel {
     duration?: number
 }
 
-export interface LessonModel extends BaseModel {
-    chapter_id: string
-    uploaded_by: string
-    title: string
-    content: string
-    order: number
-    type: 'VIDEO' | 'CODING' | 'QUESTION'
-}
-
 export interface ProgressModel extends BaseModel {
     user_id: string
     lesson_id: string
