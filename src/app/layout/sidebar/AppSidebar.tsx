@@ -14,9 +14,9 @@ import {
     useSidebar,
 } from '~/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
-import { SIDEBAR_ITEMS } from '~/contants/sidebar'
+import { SIDEBAR_ITEMS } from '~/constants/sidebar'
 
-const SidebarComp = () => {
+const AppSidebar = () => {
     const { state } = useSidebar()
     const isCollapsed = state === 'collapsed'
 
@@ -84,4 +84,4 @@ const SidebarComp = () => {
     )
 }
 
-export default SidebarComp
+export default AppSidebar

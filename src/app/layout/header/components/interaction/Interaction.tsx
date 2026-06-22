@@ -17,7 +17,7 @@ import {
 } from '~/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
-import { SIDEBAR_ITEMS } from '~/contants/sidebar'
+import { SIDEBAR_ITEMS } from '~/constants/sidebar'
 import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
 import { selectCurrentUser, selectIsAuthenticating } from '~/redux/selector'

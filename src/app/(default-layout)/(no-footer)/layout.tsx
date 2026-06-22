@@ -1,10 +1,10 @@
-import Sidebar from '~/app/layout/sidebar/Sidebar'
+import Sidebar from '~/app/layout/sidebar/AppSidebar'
 
 const NoFooterLayout = ({ children }: { children: React.ReactNode }) => {
     return (
         <>
             <Sidebar />
-            <main className="w-full px-2">{children}</main>
+            <main className="w-full">{children}</main>
         </>
     )
 }

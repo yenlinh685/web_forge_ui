@@ -213,3 +213,13 @@ img {
             radial-gradient(circle at 85% 30%, rgba(0, 107, 87, 0.08), transparent 25%);
     }
 }
+
+/* Make right mobile sidebar full width and show its close button */
+[data-slot='sidebar'][data-mobile='true'][data-side='right'] {
+    width: 100vw !important;
+    max-width: 100vw !important;
+}
+
+[data-slot='sidebar'][data-mobile='true'][data-side='right'] > [data-slot='sheet-close'] {
+    display: flex !important;
+}

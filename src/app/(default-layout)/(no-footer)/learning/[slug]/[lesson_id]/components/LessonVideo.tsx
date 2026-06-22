@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from 'react'
 import ReactPlayer from 'react-player'
 import Image from 'next/image'
 
-import Markdown from '~/components/markdown/markdown'
+import Markdown from '~/components/markdown/Markdown'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { ApiResponse } from '~/types/apiResponse.type'
 
@@ -34,32 +34,32 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
     const showThumbnail = !isPlaying
 
     return (
-        <>
-            <div className="col-span-12 max-w-full min-w-0 lg:col-span-8">
-                <h1 className="mb-4 line-clamp-2 text-3xl leading-10 font-bold">{lesson?.data.title}</h1>
-
-                <div className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black">
-                    {isThumbnailLoaded && (
-                        <ReactPlayer
-                            url={`${lesson.data.video?.video_url}`}
-                            width="100%"
-                            height="100%"
-                            controls
-                            playing={isPlaying}
-                            playsinline
-                            onProgress={handleProgress}
-                            config={{
-                                youtube: {
-                                    playerVars: {
-                                        enablejsapi: 1,
-                                        rel: 0,
-                                        origin: process.env.NEXT_PUBLIC_SITE_URL,
-                                        cc_load_policy: 0,
+        <div className="mx-auto gap-x-8">
+            <div className="max-w-full min-w-0">
+                <div className="3xl:px-80 relative w-full overflow-hidden bg-black px-0 xl:px-40">
+                    <div className="aspect-video w-full">
+                        {isThumbnailLoaded && (
+                            <ReactPlayer
+                                url={`${lesson.data.video?.video_url}`}
+                                width="100%"
+                                height="100%"
+                                controls
+                                playing={isPlaying}
+                                playsinline
+                                onProgress={handleProgress}
+                                config={{
+                                    youtube: {
+                                        playerVars: {
+                                            enablejsapi: 1,
+                                            rel: 0,
+                                            origin: process.env.NEXT_PUBLIC_SITE_URL,
+                                            cc_load_policy: 0,
+                                        },
                                     },
-                                },
-                            }}
-                        />
-                    )}
+                                }}
+                            />
+                        )}
+                    </div>
 
                     <button
                         type="button"
@@ -90,12 +90,15 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
                     </button>
                 </div>
 
-                <div className="border-border mt-6 rounded-2xl border bg-white px-6 py-4 shadow-xs">
-                    <Markdown>{lesson.data.content}</Markdown>
+                <div className="3xl:px-80 mt-6 px-4 xl:px-15">
+                    <h1 className="line-clamp-2 text-3xl leading-10 font-bold">{lesson?.data.title}</h1>
+
+                    <div className="border-border mt-4 rounded-2xl border bg-white p-6 py-4 shadow-xs">
+                        <Markdown>{lesson.data.content}</Markdown>
+                    </div>
                 </div>
             </div>
-            <div className="hidden lg:col-span-4">Ghi chú, comment, phòng học nhóm ...</div>
-        </>
+        </div>
     )
 }
 

@@ -16,7 +16,7 @@ import {
     DrawerTitle,
     DrawerTrigger,
 } from '~/components/ui/drawer'
-import { SIDEBAR_ITEMS } from '~/contants/sidebar'
+import { SIDEBAR_ITEMS } from '~/constants/sidebar'
 import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 

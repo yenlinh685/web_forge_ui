@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 import { useQuery } from '@tanstack/react-query'
 import CourseAccordion from '~/components/course-accordion/CourseAccordion'
-import Markdown from '~/components/markdown/markdown'
+import Markdown from '~/components/markdown/Markdown'
 import { Button } from '~/components/ui/button'
 import { Separator } from '~/components/ui/separator'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
