@@ -1,55 +1,23 @@
 'use client'
 
-import { useParams } from 'next/navigation'
-import { ChevronsLeft, Menu } from 'lucide-react'
+import { useParams, useRouter } from 'next/navigation'
+import { Menu } from 'lucide-react'
 
 import LessonCoding from './components/LessonCoding'
 import LessonVideo from './components/LessonVideo'
+import RightSidebarTrigger from './components/RightSidebarTrigger'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '~/components/ui/button'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '~/components/ui/drawer'
-import {
-    Sidebar,
-    SidebarHeader,
-    SidebarMenuItem,
-    SidebarProvider,
-    SidebarTrigger,
-    useSidebar,
-} from '~/components/ui/sidebar'
+import { Sidebar, SidebarHeader, SidebarMenuItem, SidebarProvider, SidebarTrigger } from '~/components/ui/sidebar'
 import { Skeleton } from '~/components/ui/skeleton'
 import { queryKeys } from '~/lib/queryKey'
-import { cn } from '~/lib/utils'
 import * as lessonServices from '~/services/lessonService'
 
-const RightSidebarTrigger = () => {
-    const { open, openMobile, setOpen, isMobile } = useSidebar()
-
-    const isOpen = isMobile ? openMobile : open
-    const handleOpen = () => {
-        setOpen(true)
-    }
-
-    if (isOpen) return null
-
-    return (
-        <Button
-            onClick={handleOpen}
-            className={cn(
-                'fixed top-[calc(var(--header-height)+20px)] right-0 z-50 -translate-y-1/2 rounded-r-none border-y border-l shadow-md active:translate-y-[calc(-50%+3px)]!',
-                {
-                    hidden: isMobile,
-                },
-            )}
-            size="icon"
-            variant="secondary"
-        >
-            <ChevronsLeft className="size-4" />
-        </Button>
-    )
-}
-
 const LessonPage = () => {
-    const { lesson_id } = useParams()
+    const router = useRouter()
+
+    const { lesson_id, slug } = useParams()
 
     const { data: lesson } = useQuery({
         queryKey: queryKeys.lessons.detail(lesson_id as string),
@@ -71,6 +39,18 @@ const LessonPage = () => {
                 </div>
             </div>
         )
+    }
+
+    const handleNextLesson = () => {
+        if (lesson.data.next_lesson_id) {
+            router.push(`/learning/${slug}/${lesson.data.next_lesson_id}`)
+        }
+    }
+
+    const handlePrevLesson = () => {
+        if (lesson.data.prev_lesson_id) {
+            router.push(`/learning/${slug}/${lesson.data.prev_lesson_id}`)
+        }
     }
 
     return (
@@ -110,8 +90,8 @@ const LessonPage = () => {
                 </SidebarHeader>
             </Sidebar>
 
-            <footer className="rounded-0 border-border fixed right-0 bottom-0 left-0 z-50 flex justify-center gap-4 border-t bg-white p-2">
-                <Button variant="outline" size="lg" className="rounded-0">
+            <footer className="rounded-0 border-border fixed right-0 bottom-0 left-0 z-50 flex h-(--footer-height) items-center justify-center gap-4 border-t bg-white">
+                <Button variant="outline" size="lg" className="rounded-0" onClick={handlePrevLesson}>
                     Bài học trước đó
                 </Button>
 
@@ -120,6 +100,7 @@ const LessonPage = () => {
                     size="lg"
                     className="rounded-0"
                     disabled={!lesson.data.progress || lesson.data.progress.status !== 'COMPLETED'}
+                    onClick={handleNextLesson}
                 >
                     Bài học tiếp theo
                 </Button>

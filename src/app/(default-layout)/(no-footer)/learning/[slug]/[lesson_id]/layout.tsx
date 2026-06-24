@@ -6,7 +6,7 @@ export const metadata: Metadata = {
 }
 
 const Layout = ({ children }: { children: React.ReactNode }) => {
-    return <>{children}</>
+    return <div style={{ '--footer-height': '60px' } as React.CSSProperties}>{children}</div>
 }
 
 export default Layout

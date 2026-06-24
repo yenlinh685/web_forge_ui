@@ -36,8 +36,8 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
     return (
         <div className="mx-auto gap-x-8">
             <div className="max-w-full min-w-0">
-                <div className="3xl:px-80 relative w-full overflow-hidden bg-black px-0 xl:px-40">
-                    <div className="aspect-video w-full">
+                <div className="3xl:px-60 relative w-full overflow-hidden bg-black px-0 xl:px-20">
+                    <div className="mx-auto aspect-video w-full max-w-7xl">
                         {isThumbnailLoaded && (
                             <ReactPlayer
                                 url={`${lesson.data.video?.video_url}`}
@@ -90,7 +90,7 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
                     </button>
                 </div>
 
-                <div className="3xl:px-80 mt-6 px-4 xl:px-15">
+                <div className="3xl:px-60 mx-auto mt-6 max-w-7xl px-2">
                     <h1 className="line-clamp-2 text-3xl leading-10 font-bold">{lesson?.data.title}</h1>
 
                     <div className="border-border mt-4 rounded-2xl border bg-white p-6 py-4 shadow-xs">

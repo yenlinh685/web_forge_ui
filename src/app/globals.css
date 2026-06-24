@@ -137,6 +137,8 @@ img {
 
     --header-height: 64px;
     --footer-height: 130px;
+
+    --editor-tab-bg: #1e1e1e;
 }
 
 .dark {
@@ -171,6 +173,8 @@ img {
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(1 0 0 / 10%);
     --sidebar-ring: oklch(0.556 0 0);
+
+    --editor-tab-bg: #1e1e1e;
 }
 
 @utility flex-center {
