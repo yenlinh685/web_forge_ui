@@ -310,6 +310,16 @@
     "@dnd-kit/state" "^0.5.0"
     tslib "^2.6.2"
 
+"@dnd-kit/react@^0.5.0":
+  version "0.5.0"
+  resolved "https://registry.yarnpkg.com/@dnd-kit/react/-/react-0.5.0.tgz#5bda7289b0bced9b346144b5088c51db398bc14d"
+  integrity sha512-abQPLI8lmfVE+v/n+pqy5WFxrw6T2Yg0UQZsL78dp5DKci7dKTVDjvLWqvass+XTFtzJmsZEjk1NdqE6xG8Jiw==
+  dependencies:
+    "@dnd-kit/abstract" "^0.5.0"
+    "@dnd-kit/dom" "^0.5.0"
+    "@dnd-kit/state" "^0.5.0"
+    tslib "^2.6.2"
+
 "@dnd-kit/state@^0.5.0":
   version "0.5.0"
   resolved "https://registry.yarnpkg.com/@dnd-kit/state/-/state-0.5.0.tgz#d8cebaf21129d98d9b594236f9f4e3d2c08472f9"

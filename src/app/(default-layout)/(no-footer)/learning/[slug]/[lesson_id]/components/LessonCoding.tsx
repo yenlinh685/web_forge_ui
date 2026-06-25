@@ -1,15 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react'
-import Image from 'next/image'
+import { useEffect, useRef, useState } from 'react'
 import { emmetCSS, emmetHTML, emmetJSX } from 'emmet-monaco-es'
 import type * as Monaco from 'monaco-editor'
 import { editor } from 'monaco-editor'
 
 import Editor from '@monaco-editor/react'
+import EditorTab from '~/components/editor-tab/EditorTab'
 import Markdown from '~/components/markdown/Markdown'
 import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
-import { getFileIcon, getMonacoLanguage } from '~/helper/editor'
-import { cn } from '~/lib/utils'
+import { getMonacoLanguage } from '~/helper/editor'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { ApiResponse } from '~/types/apiResponse.type'
 import { CodingFileModel } from '~/types/lesson.type'
@@ -30,9 +29,24 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
         return filesList[0]?.id ?? null
     })
 
+    const [previewHtml, setPreviewHtml] = useState<string | null>(null)
+    const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+
     const [dirtyFileIds, setDirtyFileIds] = useState<Set<string | number>>(new Set())
 
     const savedVersionsRef = useRef<Map<string | number, number>>(new Map())
+
+    const activeFileIdRef = useRef<string | number | null>(activeFileId)
+
+    // Luôn luôn đồng bộ activeFileId mới nhất vào Ref để tránh stale closure
+    useEffect(() => {
+        activeFileIdRef.current = activeFileId
+    }, [activeFileId])
+
+    const filesRef = useRef(files)
+    useEffect(() => {
+        filesRef.current = files
+    }, [files])
 
     const currentTab = files.find((file) => file.id === activeFileId) || null
 
@@ -49,23 +63,61 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
         editorRef.current?.focus()
     }, [activeFileId])
 
+    const buildHtmlPreview = (files: CodingFileModel[]) => {
+        const htmlFile = files.find((f) => f.file_name.endsWith('.html'))
+        const cssFile = files.find((f) => f.file_name.endsWith('.css'))
+        const jsFile = files.find((f) => f.file_name.endsWith('.js'))
+
+        if (!htmlFile) {
+            return null
+        }
+
+        let html = htmlFile.code
+        if (cssFile) {
+            html = html.replace('</head>', `<style>${cssFile.code}</style></head>`)
+        }
+        if (jsFile) {
+            html = html.replace('</body>', `<script>${jsFile.code}</script></body>`)
+        }
+
+        return html
+    }
+
+    useEffect(() => {
+        setPreviewHtml(buildHtmlPreview(files))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
+
+    useEffect(() => {
+        if (!previewHtml) return
+
+        const blob = new Blob([previewHtml], { type: 'text/html' })
+        const url = URL.createObjectURL(blob)
+        setPreviewUrl(url)
+
+        return () => URL.revokeObjectURL(url)
+    }, [previewHtml])
+
     const handleSave = (editor: editor.IStandaloneCodeEditor) => {
         editor.onKeyDown((e) => {
             if (e.ctrlKey && e.code === 'KeyS') {
                 e.preventDefault()
 
                 const model = editor.getModel()
-                if (activeFileId) {
+                const currentActiveId = activeFileIdRef.current
+                if (currentActiveId) {
                     if (model) {
-                        savedVersionsRef.current.set(activeFileId, model.getAlternativeVersionId())
+                        savedVersionsRef.current.set(currentActiveId, model.getAlternativeVersionId())
                     }
 
                     setDirtyFileIds((prev) => {
                         const next = new Set(prev)
-                        next.delete(activeFileId)
+                        next.delete(currentActiveId)
                         return next
                     })
                 }
+
+                setPreviewHtml(buildHtmlPreview(filesRef.current))
             }
         })
     }
@@ -112,6 +164,7 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
         emmetCSS(monaco)
         emmetJSX(monaco)
 
+        // Support TSX, follow this issue: https://github.com/microsoft/monaco-editor/issues/264#issuecomment-654578687
         monaco.typescript.typescriptDefaults.setCompilerOptions({
             target: monaco.typescript.ScriptTarget.Latest,
             allowNonTsExtensions: true,
@@ -145,40 +198,16 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                 {/* editor height = 100dvh - (header height + footer height) */}
                 <div className="flex h-[calc(100dvh-(var(--header-height)+var(--footer-height)))] flex-col overflow-hidden">
                     <div className="flex w-full items-center border-b border-zinc-700 bg-(--editor-tab-bg)/90 select-none">
-                        {files.map((file: CodingFileModel) => {
-                            return (
-                                <React.Fragment key={file.id}>
-                                    <div
-                                        onClick={() => {
-                                            setActiveFileId(file.id)
-                                        }}
-                                        className={cn(
-                                            'flex w-fit max-w-50 cursor-pointer items-center gap-2 bg-(--editor-tab-bg) py-2 pl-3 text-white',
-                                            {
-                                                'border-chart-2 border-b-2': activeFileId === file.id,
-                                            },
-                                        )}
-                                    >
-                                        <Image
-                                            src={getFileIcon(file.file_name)}
-                                            alt={file.file_name}
-                                            width={16}
-                                            height={16}
-                                        />
-
-                                        <p className="text-sm">{file.file_name}</p>
-
-                                        {
-                                            <div
-                                                className={cn('size-2 rounded-full bg-white', {
-                                                    'opacity-0': !dirtyFileIds.has(file.id),
-                                                })}
-                                            />
-                                        }
-                                    </div>
-                                </React.Fragment>
-                            )
-                        })}
+                        {files.map((file: CodingFileModel, index: number) => (
+                            <EditorTab
+                                key={file.id}
+                                file={file}
+                                index={index}
+                                activeFileId={activeFileId}
+                                setActiveFileId={setActiveFileId}
+                                dirtyFileIds={dirtyFileIds}
+                            />
+                        ))}
                     </div>
 
                     <div className="flex-1">
@@ -215,7 +244,13 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                     <TabsContent value="content">
                         <Markdown>{lesson.data.content}</Markdown>
                     </TabsContent>
-                    <TabsContent value="browser">Trình duyệt</TabsContent>
+                    <TabsContent value="browser">
+                        {previewUrl ? (
+                            <iframe src={previewUrl ?? undefined} className="h-full w-full border-0" title="preview" />
+                        ) : (
+                            <h1>Nội dung sẽ được hiển thị tại đây nếu có file HTML</h1>
+                        )}
+                    </TabsContent>
                 </Tabs>
             </div>
         </div>
