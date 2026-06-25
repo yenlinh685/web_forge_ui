@@ -1,8 +1,11 @@
+'use client'
+
 import { useEffect, useRef, useState } from 'react'
 import { emmetCSS, emmetHTML, emmetJSX } from 'emmet-monaco-es'
 import type * as Monaco from 'monaco-editor'
 import { editor } from 'monaco-editor'
 
+import LessonCodingSubmit from './LessonCodingSubmit'
 import Editor from '@monaco-editor/react'
 import EditorTab from '~/components/editor-tab/EditorTab'
 import Markdown from '~/components/markdown/Markdown'
@@ -20,28 +23,23 @@ interface LessonCodingProps {
 const LessonCoding = ({ lesson }: LessonCodingProps) => {
     const editorRef = useRef<editor.IStandaloneCodeEditor>(null)
 
-    const [files, setFiles] = useState<CodingFileModel[]>(() => {
-        return lesson.data.coding?.files ?? []
-    })
+    const savedVersionsRef = useRef<Map<string | number, number>>(new Map())
 
     const [activeFileId, setActiveFileId] = useState<string | number | null>(() => {
         const filesList = lesson.data.coding?.files || []
         return filesList[0]?.id ?? null
     })
 
+    const activeFileIdRef = useRef<string | number | null>(activeFileId)
+
+    const [files, setFiles] = useState<CodingFileModel[]>(() => {
+        return lesson.data.coding?.files ?? []
+    })
+
     const [previewHtml, setPreviewHtml] = useState<string | null>(null)
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
     const [dirtyFileIds, setDirtyFileIds] = useState<Set<string | number>>(new Set())
-
-    const savedVersionsRef = useRef<Map<string | number, number>>(new Map())
-
-    const activeFileIdRef = useRef<string | number | null>(activeFileId)
-
-    // Luôn luôn đồng bộ activeFileId mới nhất vào Ref để tránh stale closure
-    useEffect(() => {
-        activeFileIdRef.current = activeFileId
-    }, [activeFileId])
 
     const filesRef = useRef(files)
     useEffect(() => {
@@ -64,21 +62,32 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     }, [activeFileId])
 
     const buildHtmlPreview = (files: CodingFileModel[]) => {
-        const htmlFile = files.find((f) => f.file_name.endsWith('.html'))
-        const cssFile = files.find((f) => f.file_name.endsWith('.css'))
-        const jsFile = files.find((f) => f.file_name.endsWith('.js'))
+        const htmlFile = files.find((file) => file.file_name.endsWith('.html'))
+        const cssFile = files.find((file) => file.file_name.endsWith('.css'))
+        const jsFile = files.find((file) => file.file_name.endsWith('.js'))
 
         if (!htmlFile) {
             return null
         }
 
-        let html = htmlFile.code
-        if (cssFile) {
-            html = html.replace('</head>', `<style>${cssFile.code}</style></head>`)
-        }
-        if (jsFile) {
-            html = html.replace('</body>', `<script>${jsFile.code}</script></body>`)
-        }
+        const cssTag = cssFile ? `<style>${cssFile.code}</style>` : ''
+        const jsTag = jsFile ? `<script>${jsFile.code}</script>` : ''
+
+        const html = `
+            <!DOCTYPE html>
+            <html lang="en">
+            <head>
+                <meta charset="UTF-8">
+                <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                <title></title>
+            </head>
+            ${cssTag}
+            <body>
+                ${htmlFile.code}
+                ${jsTag}
+            </body>
+            </html>        
+        `
 
         return html
     }
@@ -91,7 +100,10 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     useEffect(() => {
         if (!previewHtml) return
 
-        const blob = new Blob([previewHtml], { type: 'text/html' })
+        const blob = new Blob([previewHtml], {
+            type: 'text/html',
+        })
+
         const url = URL.createObjectURL(blob)
         setPreviewUrl(url)
 
@@ -123,36 +135,49 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     }
 
     const handleEditorChange = (value: string | undefined) => {
-        if (activeFileId === null || value === undefined) {
+        const currentActiveId = activeFileIdRef.current
+
+        if (currentActiveId === null || value === undefined) {
+            return
+        }
+
+        /**
+         * Avoid triggering onChange when switching tabs/mounting if the value hasn't changed.
+         */
+        const currentActiveFile = files.find((file) => file.id === currentActiveId)
+        if (currentActiveFile && currentActiveFile.code === value) {
             return
         }
 
         setFiles((prevFiles) =>
             prevFiles.map((file) => {
-                return file.id === activeFileId
-                    ? {
-                          ...file,
-                          code: value,
-                      }
-                    : file
+                if (file.id === currentActiveId) {
+                    return {
+                        ...file,
+                        code: value,
+                    }
+                }
+
+                return file
             }),
         )
 
-        // Monaco track version internally
         const model = editorRef.current?.getModel()
+
         if (!model) {
             return
         }
 
-        const savedVersion = savedVersionsRef.current.get(activeFileId) ?? 1
+        const savedVersion = savedVersionsRef.current.get(currentActiveId) ?? 1
         const isDirty = model.getAlternativeVersionId() !== savedVersion
 
         setDirtyFileIds((prev) => {
             const next = new Set(prev)
+
             if (isDirty) {
-                next.add(activeFileId)
+                next.add(currentActiveId)
             } else {
-                next.delete(activeFileId)
+                next.delete(currentActiveId)
             }
 
             return next
@@ -184,7 +209,7 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
         })
 
         // Loading React data types asynchronously does not block the main thread. (Avoid blocking Emmet.)
-        fetch('https://cdn.jsdelivr.net/npm/@types/react@16.9.41/index.d.ts')
+        fetch('https://cdn.jsdelivr.net/npm/@types/react@19.2.4/index.d.ts')
             .then((res) => res.text())
             .then((text) => {
                 monaco.typescript.typescriptDefaults.addExtraLib(text, `file:///node_modules/@types/react/index.d.ts`)
@@ -192,11 +217,17 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
             .catch((err) => console.error('Failed to load React types:', err))
     }
 
+    const handleTabChange = (fileId: string) => {
+        setActiveFileId(fileId)
+
+        activeFileIdRef.current = fileId
+    }
+
     return (
         <div className="grid flex-1 grid-cols-12">
             <div className="col-span-12 lg:col-span-7">
                 {/* editor height = 100dvh - (header height + footer height) */}
-                <div className="flex h-[calc(100dvh-(var(--header-height)+var(--footer-height)))] flex-col overflow-hidden">
+                <div className="flex h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)))] flex-col overflow-hidden">
                     <div className="flex w-full items-center border-b border-zinc-700 bg-(--editor-tab-bg)/90 select-none">
                         {files.map((file: CodingFileModel, index: number) => (
                             <EditorTab
@@ -204,7 +235,7 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                                 file={file}
                                 index={index}
                                 activeFileId={activeFileId}
-                                setActiveFileId={setActiveFileId}
+                                setActiveFileId={handleTabChange}
                                 dirtyFileIds={dirtyFileIds}
                             />
                         ))}
@@ -220,7 +251,7 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                             path={currentTab?.file_name}
                             height={'100%'}
                             language={getMonacoLanguage(currentTab?.file_name || '')}
-                            value={currentTab?.code || ''}
+                            value={currentTab?.code}
                             onChange={handleEditorChange}
                             theme="vs-dark"
                             loading={<Spinner />}
@@ -230,18 +261,25 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                                     enabled: false,
                                 },
                                 tabSize: 4,
+                                smoothScrolling: true,
+                                stickyScroll: {
+                                    enabled: false,
+                                },
+                                readOnly: currentTab?.read_only ?? false,
                             }}
                         />
                     </div>
+
+                    <LessonCodingSubmit lesson={lesson.data} buildHtmlPreview={buildHtmlPreview} files={files} />
                 </div>
             </div>
             <div className="col-span-12 lg:col-span-5">
                 <Tabs defaultValue="content">
-                    <TabsList variant="line" className="w-full gap-0">
+                    <TabsList variant="line" className="border-border w-full gap-0 border-b">
                         <TabsTrigger value="content">Nội dung</TabsTrigger>
                         <TabsTrigger value="browser">Trình duyệt</TabsTrigger>
                     </TabsList>
-                    <TabsContent value="content">
+                    <TabsContent value="content" className="px-2">
                         <Markdown>{lesson.data.content}</Markdown>
                     </TabsContent>
                     <TabsContent value="browser">

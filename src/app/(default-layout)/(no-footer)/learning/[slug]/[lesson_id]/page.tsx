@@ -54,10 +54,10 @@ const LessonPage = () => {
     }
 
     return (
-        <SidebarProvider>
+        <SidebarProvider className="min-h-0!">
             <RightSidebarTrigger />
 
-            <div className="w-full pb-18">
+            <div className="w-full pb-(--footer-height)">
                 {(() => {
                     switch (lesson?.data.type) {
                         case 'VIDEO':
@@ -73,7 +73,7 @@ const LessonPage = () => {
             </div>
 
             <Sidebar
-                className="pt-(--header-height)"
+                className="overflow-y-auto pt-(--header-height)"
                 side="right"
                 collapsible="offcanvas"
                 variant="sidebar"

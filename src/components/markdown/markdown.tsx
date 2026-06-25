@@ -95,7 +95,7 @@ const Markdown: React.FC<MarkdownProps> = ({ children }) => {
                     }
 
                     return (
-                        <code className="rounded px-1 py-0.5" {...props}>
+                        <code className="rounded bg-cyan-200/60 px-1 py-0.5" {...props}>
                             {children}
                         </code>
                     )

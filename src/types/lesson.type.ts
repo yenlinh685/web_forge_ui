@@ -19,15 +19,21 @@ export interface VideoModel extends BaseModel {
 }
 
 export interface LessonCoddingModel extends BaseModel {
-    test_cases: string
     hints: string
     lesson_id: string
-    description: string
     files: CodingFileModel[]
+    test_cases: TestCaseModel[]
+}
+
+export interface TestCaseModel extends BaseModel {
+    name: string
+    assertion: string
+    lesson_coding_id: string
 }
 
 export interface CodingFileModel extends BaseModel {
     coding_id: string
     file_name: string
     code: string
+    read_only: boolean
 }

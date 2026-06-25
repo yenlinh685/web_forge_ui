@@ -1,5 +1,6 @@
 import React from 'react'
 import Image from 'next/image'
+import { Eye } from 'lucide-react'
 
 import { useSortable } from '@dnd-kit/react/sortable'
 import { getFileIcon } from '~/helper/editor'
@@ -10,7 +11,7 @@ interface EditorTabProps {
     file: CodingFileModel
     index: number
     activeFileId: string | number | null
-    setActiveFileId: (id: string | number) => void
+    setActiveFileId: (id: string) => void
     dirtyFileIds: Set<string | number>
 }
 
@@ -32,11 +33,15 @@ const EditorTab: React.FC<EditorTabProps> = ({ file, index, activeFileId, setAct
 
             <p className="text-sm">{file.file_name}</p>
 
-            <div
-                className={cn('size-2 rounded-full bg-white', {
-                    'opacity-0': !dirtyFileIds.has(file.id),
-                })}
-            />
+            {file.read_only && <Eye size={14} className="text-muted-foreground" />}
+
+            {dirtyFileIds.has(file.id) && (
+                <div
+                    className={cn('size-2 rounded-full bg-white', {
+                        'opacity-0': !dirtyFileIds.has(file.id),
+                    })}
+                />
+            )}
         </div>
     )
 }

@@ -34,7 +34,7 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
     const showThumbnail = !isPlaying
 
     return (
-        <div className="mx-auto gap-x-8">
+        <div className="mx-auto gap-x-8 pb-4">
             <div className="max-w-full min-w-0">
                 <div className="3xl:px-60 relative w-full overflow-hidden bg-black px-0 xl:px-20">
                     <div className="mx-auto aspect-video w-full max-w-7xl">
