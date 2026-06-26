@@ -12,6 +12,7 @@ import Markdown from '~/components/markdown/Markdown'
 import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { getMonacoLanguage } from '~/helper/editor'
+import { cn } from '~/lib/utils'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { ApiResponse } from '~/types/apiResponse.type'
 import { CodingFileModel } from '~/types/lesson.type'
@@ -40,6 +41,8 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
     const [dirtyFileIds, setDirtyFileIds] = useState<Set<string | number>>(new Set())
+
+    const [activeTab, setActiveTab] = useState<'code' | 'content' | 'browser'>('content')
 
     const filesRef = useRef(files)
     useEffect(() => {
@@ -224,10 +227,29 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     }
 
     return (
-        <div className="grid flex-1 grid-cols-12">
-            <div className="col-span-12 lg:col-span-7">
+        <div className="flex flex-1 flex-col lg:grid lg:grid-cols-12">
+            {/* Mobile Tab Bar */}
+            <div className="w-full select-none lg:hidden">
+                <Tabs value={activeTab} onValueChange={(val) => setActiveTab(val as any)}>
+                    <TabsList variant="line" className="border-border h-12 w-full gap-0 border-b">
+                        <TabsTrigger value="code" className="flex-1">
+                            Code
+                        </TabsTrigger>
+                        <TabsTrigger value="content" className="flex-1">
+                            Nội dung
+                        </TabsTrigger>
+
+                        <TabsTrigger value="browser" className="flex-1">
+                            Trình duyệt
+                        </TabsTrigger>
+                    </TabsList>
+                </Tabs>
+            </div>
+
+            {/* Left Column - Code Editor */}
+            <div className={cn('col-span-12 lg:col-span-7', activeTab === 'code' ? 'block' : 'hidden lg:block')}>
                 {/* editor height = 100dvh - (header height + footer height) */}
-                <div className="flex h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)))] flex-col overflow-hidden">
+                <div className="flex h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)+48px))] flex-col overflow-hidden lg:h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)))]">
                     <div className="flex w-full items-center border-b border-zinc-700 bg-(--editor-tab-bg)/90 select-none">
                         {files.map((file: CodingFileModel, index: number) => (
                             <EditorTab
@@ -273,23 +295,37 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                     <LessonCodingSubmit lesson={lesson.data} buildHtmlPreview={buildHtmlPreview} files={files} />
                 </div>
             </div>
-            <div className="col-span-12 lg:col-span-5">
-                <Tabs defaultValue="content">
-                    <TabsList variant="line" className="border-border w-full gap-0 border-b">
-                        <TabsTrigger value="content">Nội dung</TabsTrigger>
-                        <TabsTrigger value="browser">Trình duyệt</TabsTrigger>
-                    </TabsList>
-                    <TabsContent value="content" className="px-2">
-                        <Markdown>{lesson.data.content}</Markdown>
-                    </TabsContent>
-                    <TabsContent value="browser">
-                        {previewUrl ? (
-                            <iframe src={previewUrl ?? undefined} className="h-full w-full border-0" title="preview" />
-                        ) : (
-                            <h1>Nội dung sẽ được hiển thị tại đây nếu có file HTML</h1>
-                        )}
-                    </TabsContent>
-                </Tabs>
+
+            {/* Right Column - Content & Browser */}
+            <div className={cn('col-span-12 lg:col-span-5', activeTab !== 'code' ? 'block' : 'hidden lg:block')}>
+                <div className="flex h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)+48px))] flex-col overflow-hidden lg:h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)))]">
+                    <Tabs
+                        value={activeTab === 'code' ? 'content' : activeTab}
+                        onValueChange={(val) => setActiveTab(val as any)}
+                        className="flex flex-1 flex-col overflow-hidden"
+                    >
+                        <TabsList variant="line" className="border-border hidden h-12 w-full gap-0 border-b lg:flex">
+                            <TabsTrigger value="content">Nội dung</TabsTrigger>
+                            <TabsTrigger value="browser">Trình duyệt</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="content" className="flex-1 overflow-y-auto px-2 py-4">
+                            <Markdown>{lesson.data.content}</Markdown>
+                        </TabsContent>
+                        <TabsContent value="browser" className="flex-1 overflow-hidden">
+                            {previewUrl ? (
+                                <iframe
+                                    src={previewUrl ?? undefined}
+                                    className="h-full w-full border-0"
+                                    title="preview"
+                                />
+                            ) : (
+                                <div className="flex h-full items-center justify-center p-4 text-zinc-400">
+                                    <h1>Nội dung sẽ được hiển thị tại đây nếu có file HTML</h1>
+                                </div>
+                            )}
+                        </TabsContent>
+                    </Tabs>
+                </div>
             </div>
         </div>
     )
