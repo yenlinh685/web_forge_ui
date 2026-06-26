@@ -47,25 +47,9 @@ const LessonCodingSubmit = ({ lesson, buildHtmlPreview, files }: LessonCodingSub
         }
 
         const html = buildHtmlPreview(files)
-        const jsFile = files.find((f) => f.file_name.endsWith('.js'))
 
         if (html) {
             iframe.srcdoc = html
-        } else if (jsFile) {
-            // if has only js file, wrap js code in html file to run
-            iframe.srcdoc = `
-                <!DOCTYPE html>
-                <html lang="en">
-                <head>
-                    <meta charset="UTF-8">
-                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                    <title>Document</title>
-                </head>
-                <body>
-                    ${jsFile.code}
-                </body>
-                </html>
-            `
         } else {
             return
         }
@@ -80,6 +64,7 @@ const LessonCodingSubmit = ({ lesson, buildHtmlPreview, files }: LessonCodingSub
         interface IframeWindow extends Window {
             assert: {
                 equal: (actual: unknown, expected: unknown, message: string) => void
+                notEqual: (actual: unknown, expected: unknown, message: string) => void
             }
             Function: typeof Function
         }
@@ -92,6 +77,11 @@ const LessonCodingSubmit = ({ lesson, buildHtmlPreview, files }: LessonCodingSub
         iframeWindow.assert = {
             equal: (actual, expected, message) => {
                 if (actual !== expected) {
+                    throw new Error(message)
+                }
+            },
+            notEqual: (actual, expected, message) => {
+                if (actual === expected) {
                     throw new Error(message)
                 }
             },

@@ -65,34 +65,28 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     }, [activeFileId])
 
     const buildHtmlPreview = (files: CodingFileModel[]) => {
-        const htmlFile = files.find((file) => file.file_name.endsWith('.html'))
-        const cssFile = files.find((file) => file.file_name.endsWith('.css'))
-        const jsFile = files.find((file) => file.file_name.endsWith('.js'))
+        const htmlFile = files.find((f) => f.file_name.endsWith('.html'))
+        const cssFile = files.find((f) => f.file_name.endsWith('.css'))
+        const jsFile = files.find((f) => f.file_name.endsWith('.js'))
 
-        if (!htmlFile) {
-            return null
-        }
-
+        const bodyContent = htmlFile?.code ?? ''
         const cssTag = cssFile ? `<style>${cssFile.code}</style>` : ''
         const jsTag = jsFile ? `<script>${jsFile.code}</script>` : ''
 
-        const html = `
+        return `
             <!DOCTYPE html>
             <html lang="en">
             <head>
                 <meta charset="UTF-8">
                 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-                <title></title>
+                ${cssTag}
             </head>
-            ${cssTag}
             <body>
-                ${htmlFile.code}
+                ${bodyContent}
                 ${jsTag}
             </body>
-            </html>        
+            </html>
         `
-
-        return html
     }
 
     useEffect(() => {
