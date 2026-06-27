@@ -1,18 +1,21 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { emmetCSS, emmetHTML, emmetJSX } from 'emmet-monaco-es'
 import type * as Monaco from 'monaco-editor'
 import { editor } from 'monaco-editor'
 
 import LessonCodingSubmit from './LessonCodingSubmit'
-import Editor from '@monaco-editor/react'
+import Editor, { useMonaco } from '@monaco-editor/react'
 import EditorTab from '~/components/editor-tab/EditorTab'
 import Markdown from '~/components/markdown/Markdown'
 import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { getMonacoLanguage } from '~/helper/editor'
+import { listenEvent } from '~/helper/events'
+import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
+import * as lessonServices from '~/services/lessonService'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { ApiResponse } from '~/types/apiResponse.type'
 import { CodingFileModel } from '~/types/lesson.type'
@@ -22,29 +25,47 @@ interface LessonCodingProps {
 }
 
 const LessonCoding = ({ lesson }: LessonCodingProps) => {
+    const monaco = useMonaco()
+
     const editorRef = useRef<editor.IStandaloneCodeEditor>(null)
 
-    const savedVersionsRef = useRef<Map<string | number, number>>(new Map())
+    const savedVersionsRef = useRef<Map<string, number>>(new Map())
 
-    const [activeFileId, setActiveFileId] = useState<string | number | null>(() => {
+    const [activeFileId, setActiveFileId] = useState<string | null>(() => {
         const filesList = lesson.data.coding?.files || []
         return filesList[0]?.id ?? null
     })
 
-    const activeFileIdRef = useRef<string | number | null>(activeFileId)
-
     const [files, setFiles] = useState<CodingFileModel[]>(() => {
-        return lesson.data.coding?.files ?? []
+        const originalFiles = lesson.data.coding?.files || []
+        const userCodes = lesson.data.user_codes || []
+
+        if (userCodes.length > 0) {
+            return originalFiles.map((origFile) => {
+                const userFile = userCodes.find((userCode) => {
+                    return userCode.file_name === origFile.file_name
+                })
+                return {
+                    ...origFile,
+                    code: userFile ? userFile.code : origFile.code,
+                }
+            })
+        }
+
+        return originalFiles
     })
+
+    const activeFileIdRef = useRef<string | null>(activeFileId)
 
     const [previewHtml, setPreviewHtml] = useState<string | null>(null)
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
 
-    const [dirtyFileIds, setDirtyFileIds] = useState<Set<string | number>>(new Set())
+    const [dirtyFileIds, setDirtyFileIds] = useState<Set<string>>(new Set())
 
     const [activeTab, setActiveTab] = useState<'code' | 'content' | 'browser'>('content')
 
     const filesRef = useRef(files)
+
     useEffect(() => {
         filesRef.current = files
     }, [files])
@@ -56,7 +77,24 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
      */
     useEffect(() => {
         const newFiles = lesson.data.coding?.files || []
-        setFiles(newFiles)
+        const userCodes = lesson.data.user_codes || []
+
+        if (userCodes.length > 0) {
+            setFiles(
+                newFiles.map((origFile) => {
+                    const userFile = userCodes.find((userCode) => {
+                        return userCode.file_name === origFile.file_name
+                    })
+                    return {
+                        ...origFile,
+                        code: userFile ? userFile.code : origFile.code,
+                    }
+                }),
+            )
+        } else {
+            setFiles(newFiles)
+        }
+
         setActiveFileId(newFiles[0]?.id ?? null)
     }, [lesson])
 
@@ -107,6 +145,82 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
         return () => URL.revokeObjectURL(url)
     }, [previewHtml])
 
+    const handleSaveFile = useCallback(
+        async (files: Array<{ file_name: string; code: string }>) => {
+            try {
+                console.log(files)
+
+                const { data: savedFiles } = await lessonServices.saveUserCode({
+                    lessonId: lesson.data.id,
+                    files,
+                })
+
+                /**
+                 *  handle dirty state after save
+                 */
+
+                requestIdleCallback(() => {
+                    setDirtyFileIds((prev) => {
+                        const next = new Set(prev)
+
+                        savedFiles.forEach((file) => {
+                            const fileName = file.file_name
+
+                            const fileEntry = filesRef.current.find((f) => {
+                                return f.file_name === fileName
+                            })
+
+                            if (fileEntry) {
+                                next.delete(fileEntry.id)
+                            }
+                        })
+
+                        return next
+                    })
+                })
+            } catch (error) {
+                handleApiError(error)
+            }
+        },
+        [lesson.data.id],
+    )
+
+    useEffect(() => {
+        const remove = listenEvent('lesson-code:run-test-case', () => {
+            /**
+             * Handle save all files that has changed when run test case
+             */
+            requestIdleCallback(async () => {
+                const filesToSave = Array.from(dirtyFileIds)
+                    .map((fileId) => {
+                        const model = monaco?.editor.getModel(monaco.Uri.parse(fileId))
+
+                        const fileEntry = filesRef.current.find((file) => {
+                            return file.id === fileId
+                        })
+
+                        if (!fileEntry || !model) {
+                            return null
+                        }
+
+                        return {
+                            file_name: fileEntry.file_name,
+                            code: model.getValue(),
+                        }
+                    })
+                    .filter((item) => {
+                        return !!item
+                    })
+
+                if (filesToSave.length > 0) {
+                    await handleSaveFile(filesToSave)
+                }
+            })
+        })
+
+        return remove
+    }, [dirtyFileIds, files, handleSaveFile, monaco])
+
     const handleSave = (editor: editor.IStandaloneCodeEditor) => {
         editor.onKeyDown((e) => {
             if (e.ctrlKey && e.code === 'KeyS') {
@@ -127,6 +241,29 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                 }
 
                 setPreviewHtml(buildHtmlPreview(filesRef.current))
+
+                /**
+                 * check if the file has changed compared to the original code
+                 */
+
+                const currentFileEntry = files.find((file) => file.id === currentActiveId)
+
+                if (editor.getValue() !== lesson.data.coding?.files.find((file) => file.id === currentActiveId)?.code) {
+                    /**
+                     * Handle the API call to save the code to the database.
+                     */
+
+                    if (!currentFileEntry) {
+                        return
+                    }
+
+                    handleSaveFile([
+                        {
+                            file_name: currentFileEntry.file_name,
+                            code: editor.getValue(),
+                        },
+                    ])
+                }
             }
         })
     }
@@ -142,6 +279,7 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
          * Avoid triggering onChange when switching tabs/mounting if the value hasn't changed.
          */
         const currentActiveFile = files.find((file) => file.id === currentActiveId)
+
         if (currentActiveFile && currentActiveFile.code === value) {
             return
         }
@@ -241,7 +379,12 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
             </div>
 
             {/* Left Column - Code Editor */}
-            <div className={cn('col-span-12 lg:col-span-7', activeTab === 'code' ? 'block' : 'hidden lg:block')}>
+            <div
+                className={cn(
+                    'border-border col-span-12 border-r lg:col-span-7',
+                    activeTab === 'code' ? 'block' : 'hidden lg:block',
+                )}
+            >
                 {/* editor height = 100dvh - (header height + footer height) */}
                 <div className="flex h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)+48px))] flex-col overflow-hidden lg:h-[calc(100dvh-calc(var(--header-height)+var(--footer-height)))]">
                     <div className="flex w-full items-center border-b border-zinc-700 bg-(--editor-tab-bg)/90 select-none">
@@ -264,7 +407,7 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
 
                                 handleSave(editor)
                             }}
-                            path={currentTab?.file_name}
+                            path={currentTab?.id}
                             height={'100%'}
                             language={getMonacoLanguage(currentTab?.file_name || '')}
                             value={currentTab?.code}

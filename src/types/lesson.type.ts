@@ -7,6 +7,7 @@ export interface LessonModel extends BaseModel {
     content: string
     order: number
     type: 'VIDEO' | 'CODING' | 'QUESTION'
+    user_codes?: UserCodingFileModel[]
 }
 
 export interface VideoModel extends BaseModel {
@@ -36,4 +37,11 @@ export interface CodingFileModel extends BaseModel {
     file_name: string
     code: string
     read_only: boolean
+}
+
+export interface UserCodingFileModel extends BaseModel {
+    user_id: string
+    lesson_id: string
+    file_name: string
+    code: string
 }

@@ -7,6 +7,7 @@ import { Check, X } from 'lucide-react'
 import Markdown from '~/components/markdown/Markdown'
 import { Button } from '~/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
+import { sendEvent } from '~/helper/events'
 import { cn } from '~/lib/utils'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { CodingFileModel } from '~/types/lesson.type'
@@ -113,6 +114,12 @@ const LessonCodingSubmit = ({ lesson, buildHtmlPreview, files }: LessonCodingSub
          * Run all test cases and show results
          */
         setTestResults(results)
+
+        /**
+         * Handle save all file
+         */
+
+        sendEvent('lesson-code:run-test-case', null)
 
         /**
          * If pass all test cases, run confetti effect
