@@ -148,8 +148,6 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
     const handleSaveFile = useCallback(
         async (files: Array<{ file_name: string; code: string }>) => {
             try {
-                console.log(files)
-
                 const { data: savedFiles } = await lessonServices.saveUserCode({
                     lessonId: lesson.data.id,
                     files,
@@ -228,42 +226,46 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
 
                 const model = editor.getModel()
                 const currentActiveId = activeFileIdRef.current
-                if (currentActiveId) {
-                    if (model) {
-                        savedVersionsRef.current.set(currentActiveId, model.getAlternativeVersionId())
-                    }
 
-                    setDirtyFileIds((prev) => {
-                        const next = new Set(prev)
-                        next.delete(currentActiveId)
-                        return next
-                    })
+                if (!currentActiveId || !model) {
+                    return
                 }
+
+                const currentVersion = model.getAlternativeVersionId()
+                const savedVersion = savedVersionsRef.current.get(currentActiveId) ?? 1
+
+                const hasChanged = currentVersion !== savedVersion
+
+                if (!hasChanged) {
+                    return
+                }
+
+                savedVersionsRef.current.set(currentActiveId, currentVersion)
+
+                setDirtyFileIds((prev) => {
+                    const next = new Set(prev)
+                    next.delete(currentActiveId)
+                    return next
+                })
 
                 setPreviewHtml(buildHtmlPreview(filesRef.current))
 
-                /**
-                 * check if the file has changed compared to the original code
-                 */
-
                 const currentFileEntry = files.find((file) => file.id === currentActiveId)
 
-                if (editor.getValue() !== lesson.data.coding?.files.find((file) => file.id === currentActiveId)?.code) {
-                    /**
-                     * Handle the API call to save the code to the database.
-                     */
-
-                    if (!currentFileEntry) {
-                        return
-                    }
-
-                    handleSaveFile([
-                        {
-                            file_name: currentFileEntry.file_name,
-                            code: editor.getValue(),
-                        },
-                    ])
+                if (!currentFileEntry) {
+                    return
                 }
+
+                /**
+                 * Handle call API to save the code to the database.
+                 */
+
+                handleSaveFile([
+                    {
+                        file_name: currentFileEntry.file_name,
+                        code: editor.getValue(),
+                    },
+                ])
             }
         })
     }
