@@ -1,7 +1,6 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import confetti from 'canvas-confetti'
 import { Check, X } from 'lucide-react'
 
 import Markdown from '~/components/markdown/Markdown'
@@ -11,6 +10,7 @@ import { sendEvent } from '~/helper/events'
 import { cn } from '~/lib/utils'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { CodingFileModel } from '~/types/lesson.type'
+import { createCanvasConfetti } from '~/utils/createCanvasConfetti'
 
 interface LessonCodingSubmitProps {
     lesson: NoInfer<LessonDetailResponse>
@@ -126,16 +126,7 @@ const LessonCodingSubmit = ({ lesson, buildHtmlPreview, files }: LessonCodingSub
          */
         if (results.every((result) => result.passed)) {
             requestIdleCallback(() => {
-                const randomInRange = (min: number, max: number) => {
-                    return Math.random() * (max - min) + min
-                }
-
-                confetti({
-                    angle: randomInRange(55, 125),
-                    spread: randomInRange(50, 70),
-                    particleCount: randomInRange(50, 100),
-                    origin: { y: 1, x: 0.5 },
-                })
+                createCanvasConfetti({ x: 0.5, y: 1 })
             })
         }
     }

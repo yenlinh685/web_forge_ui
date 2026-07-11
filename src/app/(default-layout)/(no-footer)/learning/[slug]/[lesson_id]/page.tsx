@@ -4,6 +4,8 @@ import { useParams, useRouter } from 'next/navigation'
 import { Menu } from 'lucide-react'
 
 import LessonCoding from './components/LessonCoding'
+import LessonDocument from './components/LessonDocument'
+import LessonQuiz from './components/LessonQuiz'
 import LessonVideo from './components/LessonVideo'
 import RightSidebarTrigger from './components/RightSidebarTrigger'
 import { useQuery } from '@tanstack/react-query'
@@ -64,8 +66,10 @@ const LessonPage = () => {
                             return <LessonVideo lesson={lesson} />
                         case 'CODING':
                             return <LessonCoding lesson={lesson} />
-                        // case 'QUIZ':
-                        //     return <LessonQuiz lesson={lesson} />
+                        case 'DOCUMENT':
+                            return <LessonDocument lesson={lesson} />
+                        case 'QUESTION':
+                            return <LessonQuiz lesson={lesson} />
                         default:
                             return null
                     }

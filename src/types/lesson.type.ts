@@ -6,8 +6,16 @@ export interface LessonModel extends BaseModel {
     title: string
     content: string
     order: number
-    type: 'VIDEO' | 'CODING' | 'QUESTION'
+    type: 'VIDEO' | 'CODING' | 'QUESTION' | 'DOCUMENT'
     user_codes?: UserCodingFileModel[]
+    lesson_questions?: LessonQuestionModel[]
+}
+
+export interface LessonQuestionModel extends BaseModel {
+    lesson_id: string
+    option: string
+    is_correct: boolean
+    explanation: string
 }
 
 export interface VideoModel extends BaseModel {

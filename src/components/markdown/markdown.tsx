@@ -3,7 +3,7 @@
 import React, { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
-import { coy } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import { prism } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import { Check, Copy } from 'lucide-react'
 import rehypeRaw from 'rehype-raw'
 import remarkGfm from 'remark-gfm'
@@ -33,18 +33,18 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
     }
 
     return (
-        <div className="group selection-inverted relative my-2 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
+        <div className="group relative my-2 overflow-hidden rounded-lg border border-gray-200 dark:border-gray-800">
             <div className="absolute top-2 right-2 z-10 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
                 <Button onClick={handleCopy} variant={'secondary'} size={'icon'}>
                     {copied ? <Check className="h-4 w-4 text-green-500" /> : <Copy className="h-4 w-4" />}
                 </Button>
             </div>
             <SyntaxHighlighter
-                style={coy}
+                style={prism}
                 language={language}
                 PreTag="div"
                 showLineNumbers={true}
-                className="selection-inverted my-0! rounded-lg! bg-[#f2f9ff]/40! px-2! py-3! text-sm!"
+                className="my-0! rounded-lg! bg-[#f2f9ff]! px-4! py-3! text-sm!"
                 codeTagProps={{
                     style: {
                         whiteSpace: 'pre-wrap',

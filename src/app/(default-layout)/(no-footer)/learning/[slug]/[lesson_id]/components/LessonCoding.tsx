@@ -451,15 +451,17 @@ const LessonCoding = ({ lesson }: LessonCodingProps) => {
                             <Markdown>{lesson.data.content}</Markdown>
                         </TabsContent>
                         <TabsContent value="browser" className="flex-1 overflow-hidden">
-                            {previewUrl ? (
+                            {files.some((file) => file.file_name.endsWith('.html')) ? (
                                 <iframe
                                     src={previewUrl ?? undefined}
                                     className="h-full w-full border-0"
                                     title="preview"
                                 />
                             ) : (
-                                <div className="flex h-full items-center justify-center p-4 text-zinc-400">
-                                    <h1>Nội dung sẽ được hiển thị tại đây nếu có file HTML</h1>
+                                <div className="flex h-full p-4">
+                                    <p className="text-lg font-medium">
+                                        Nội dung của bạn sẽ được hiển thị ở đây nếu có file html
+                                    </p>
                                 </div>
                             )}
                         </TabsContent>

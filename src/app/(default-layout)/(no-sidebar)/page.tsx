@@ -33,7 +33,7 @@ const HomePage = () => {
     return (
         <div>
             <section className="hero-background px-4 pt-14 pb-20 md:px-10">
-                <div className="px-margin-desktop mx-auto flex max-w-7xl flex-col items-center py-12 md:px-20">
+                <div className="mx-auto flex max-w-7xl flex-col items-center py-12 md:px-20">
                     <motion.div
                         initial={{ opacity: 0, scale: 0 }}
                         transition={{ duration: 0.3 }}
