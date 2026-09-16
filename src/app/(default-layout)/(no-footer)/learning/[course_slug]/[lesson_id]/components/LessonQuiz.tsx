@@ -51,8 +51,6 @@ const LessonQuiz: React.FC<LessonQuizProps> = ({ lesson }) => {
                 if (!isSubmitted) {
                     // call API submit answer
 
-                    console.log('submit')
-
                     setIsSubmitted(true)
                 }
             }
