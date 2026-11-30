@@ -2,6 +2,7 @@
 
 import React, { useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { AxiosError } from 'axios'
 import { Menu } from 'lucide-react'
 import { toast } from 'sonner'
 
@@ -36,11 +37,18 @@ const LessonPage = () => {
     })
 
     useEffect(() => {
-        if (isFetched && error) {
-            toast.error(getErrMessageFromAPI(error))
-            router.push(`/learning/${course_slug}`)
+        if (!isFetching && isFetched && error) {
+            toast.error(getErrMessageFromAPI(error), { id: 'lesson-detail-error' })
+
+            const status = error instanceof AxiosError ? error.response?.status : undefined
+
+            if (status === 404) {
+                router.replace(`/learning/${course_slug}`)
+            } else {
+                router.replace(`/courses/${course_slug}`)
+            }
         }
-    }, [course_slug, error, isFetched, router])
+    }, [course_slug, error, isFetched, isFetching, router])
 
     if (isFetching && !lesson) {
         return (
