@@ -12,6 +12,7 @@ import { Button } from '../ui/button'
 
 interface MarkdownProps {
     children: string
+    allowHtml?: boolean
 }
 
 interface CodeBlockProps {
@@ -63,11 +64,11 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
     )
 }
 
-const Markdown: React.FC<MarkdownProps> = ({ children }) => {
+const Markdown: React.FC<MarkdownProps> = ({ children, allowHtml = true }) => {
     return (
         <ReactMarkdown
             remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeRaw]}
+            rehypePlugins={allowHtml ? [rehypeRaw] : []}
             components={{
                 p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                 h1: ({ children }) => <h1 className="mb-2 text-3xl font-bold">{children}</h1>,

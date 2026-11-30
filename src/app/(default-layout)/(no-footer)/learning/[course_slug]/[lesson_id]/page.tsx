@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useEffect } from 'react'
+import React, { useCallback, useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { AxiosError } from 'axios'
 import { Menu } from 'lucide-react'
@@ -9,12 +9,13 @@ import { toast } from 'sonner'
 import LessonCoding from './components/LessonCoding'
 import LessonDocument from './components/LessonDocument'
 import LessonQuiz from './components/LessonQuiz'
-import LessonVideo from './components/LessonVideo'
+import LessonVideo, { LessonVideoController } from './components/LessonVideo'
+import LessonNotesSidebar, { CreateNoteRequest } from './components/notes/LessonNotesSidebar'
 import RightSidebarTrigger from './components/RightSidebarTrigger'
 import { useQuery } from '@tanstack/react-query'
 import { Button } from '~/components/ui/button'
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '~/components/ui/drawer'
-import { Sidebar, SidebarHeader, SidebarMenuItem, SidebarProvider, SidebarTrigger } from '~/components/ui/sidebar'
+import { Sidebar, SidebarProvider } from '~/components/ui/sidebar'
 import { Skeleton } from '~/components/ui/skeleton'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
 import { queryKeys } from '~/lib/queryKey'
@@ -24,6 +25,11 @@ const LessonPage = () => {
     const router = useRouter()
 
     const { lesson_id, course_slug } = useParams()
+    const lessonId = lesson_id as string
+
+    const videoControllerRef = useRef<LessonVideoController | null>(null)
+    const [currentVideoSecond, setCurrentVideoSecond] = useState(0)
+    const [createNoteRequest, setCreateNoteRequest] = useState<CreateNoteRequest | null>(null)
 
     const {
         data: lesson,
@@ -31,10 +37,15 @@ const LessonPage = () => {
         isFetched,
         error,
     } = useQuery({
-        queryKey: queryKeys.lessons.detail(lesson_id as string),
-        queryFn: () => lessonServices.getLessonDetail(lesson_id as string),
-        enabled: !!lesson_id,
+        queryKey: queryKeys.lessons.detail(lessonId),
+        queryFn: () => lessonServices.getLessonDetail(lessonId),
+        enabled: !!lessonId,
     })
+
+    useEffect(() => {
+        setCurrentVideoSecond(0)
+        setCreateNoteRequest(null)
+    }, [lessonId])
 
     useEffect(() => {
         if (!isFetching && isFetched && error) {
@@ -49,6 +60,30 @@ const LessonPage = () => {
             }
         }
     }, [course_slug, error, isFetched, isFetching, router])
+
+    const handleCreateNoteAtCurrentTime = useCallback((seconds: number) => {
+        setCurrentVideoSecond(seconds)
+        setCreateNoteRequest({
+            id: Date.now(),
+            lessonTime: seconds,
+        })
+    }, [])
+
+    const handleCreateRequestHandled = useCallback(() => {
+        setCreateNoteRequest(null)
+    }, [])
+
+    const handleSeekToVideo = useCallback((seconds: number) => {
+        videoControllerRef.current?.seekTo(seconds)
+    }, [])
+
+    const handlePauseVideo = useCallback(() => {
+        videoControllerRef.current?.pause()
+    }, [])
+
+    const handleGetCurrentVideoTime = useCallback(() => {
+        return videoControllerRef.current?.getCurrentTime() ?? currentVideoSecond
+    }, [currentVideoSecond])
 
     if (isFetching && !lesson) {
         return (
@@ -90,15 +125,32 @@ const LessonPage = () => {
         }
     }
 
+    const isVideoLesson = lesson?.data.type === 'VIDEO'
+
     return (
-        <SidebarProvider className="min-h-0!">
+        <SidebarProvider
+            className="min-h-0!"
+            style={
+                {
+                    '--sidebar-width': '25rem',
+                    '--sidebar-width-mobile': '100vw',
+                } as React.CSSProperties
+            }
+        >
             <RightSidebarTrigger />
 
-            <div className="w-full pb-(--footer-height)">
+            <div className="min-w-0 flex-1 pb-(--footer-height)">
                 {(() => {
                     switch (lesson?.data.type) {
                         case 'VIDEO':
-                            return <LessonVideo lesson={lesson} />
+                            return (
+                                <LessonVideo
+                                    lesson={lesson}
+                                    videoControllerRef={videoControllerRef}
+                                    onTimeChange={setCurrentVideoSecond}
+                                    onCreateNoteAtCurrentTime={handleCreateNoteAtCurrentTime}
+                                />
+                            )
                         case 'CODING':
                             return <LessonCoding lesson={lesson} />
                         case 'DOCUMENT':
@@ -112,21 +164,23 @@ const LessonPage = () => {
             </div>
 
             <Sidebar
-                className="overflow-y-auto pt-(--header-height)"
+                className="overflow-hidden pt-(--header-height) pb-(--footer-height)"
                 side="right"
                 collapsible="offcanvas"
                 variant="sidebar"
-                style={
-                    {
-                        '--sidebar-width': '17.5rem',
-                        '--sidebar-width-mobile': '0rem',
-                    } as React.CSSProperties
-                }
             >
-                <SidebarTrigger />
-                <SidebarHeader className="w-fit">
-                    <SidebarMenuItem className="list-none text-base font-medium">Ghi chú</SidebarMenuItem>
-                </SidebarHeader>
+                {lesson && (
+                    <LessonNotesSidebar
+                        lessonId={lesson.data.id}
+                        isVideoLesson={isVideoLesson}
+                        currentVideoSecond={currentVideoSecond}
+                        createRequest={createNoteRequest}
+                        onCreateRequestHandled={handleCreateRequestHandled}
+                        onSeekTo={handleSeekToVideo}
+                        onPauseVideo={handlePauseVideo}
+                        onGetCurrentVideoTime={handleGetCurrentVideoTime}
+                    />
+                )}
             </Sidebar>
 
             <footer className="rounded-0 border-border fixed right-0 bottom-0 left-0 z-50 flex h-(--footer-height) items-center justify-center gap-4 border-t bg-white">

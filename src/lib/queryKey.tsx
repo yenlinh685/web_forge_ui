@@ -1,5 +1,6 @@
 import { GetCoursesParams as CourseListParams } from '~/services/courseServices'
 import { GetNotificationsParams } from '~/services/notificationService'
+import { LessonNoteSort } from '~/types/note.type'
 
 export const queryKeys = {
     courses: {
@@ -20,5 +21,10 @@ export const queryKeys = {
     lessons: {
         all: ['lessons'] as const,
         detail: (lessonId: string) => ['lessons', 'detail', lessonId] as const,
+    },
+    lessonNotes: {
+        all: ['lesson-notes'] as const,
+        byLesson: (lessonId: string, sort?: LessonNoteSort) =>
+            sort ? (['lesson-notes', lessonId, sort] as const) : (['lesson-notes', lessonId] as const),
     },
 } as const
