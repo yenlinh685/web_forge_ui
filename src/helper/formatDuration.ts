@@ -19,4 +19,19 @@ const formatDuration = (seconds: number) => {
     return parts.length ? parts.join(' ') : '0 giây'
 }
 
+export const formatTimestamp = (seconds: number): string => {
+    const safeSeconds = Math.max(0, Math.floor(Number.isFinite(seconds) ? seconds : 0))
+    const hours = Math.floor(safeSeconds / 3600)
+    const minutes = Math.floor((safeSeconds % 3600) / 60)
+    const secs = safeSeconds % 60
+
+    const pad = (value: number) => String(value).padStart(2, '0')
+
+    if (hours > 0) {
+        return `${pad(hours)}:${pad(minutes)}:${pad(secs)}`
+    }
+
+    return `${pad(minutes)}:${pad(secs)}`
+}
+
 export default formatDuration

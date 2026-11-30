@@ -1,15 +1,6 @@
 import React from 'react'
 import { LinkProps } from 'next/link'
-import {
-    Clapperboard,
-    FolderKanban,
-    FolderOpenDot,
-    LucideProps,
-    Map,
-    MessagesSquare,
-    Settings,
-    User,
-} from 'lucide-react'
+import { Clapperboard, LucideProps, Map, MessagesSquare, Settings, User } from 'lucide-react'
 
 export interface SidebarItem {
     icon: React.ForwardRefExoticComponent<Omit<LucideProps, 'ref'> & React.RefAttributes<SVGSVGElement>>
@@ -20,17 +11,12 @@ export interface SidebarItem {
 
 export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
-        icon: FolderOpenDot,
-        label: 'Dự án của tôi',
-        href: '/',
-        requireAuth: true,
-    },
-    {
         icon: Clapperboard,
         label: 'Khóa học',
         href: '/courses',
         requireAuth: false,
     },
+
     {
         icon: Map,
         label: 'Roadmap',
@@ -38,14 +24,8 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
         requireAuth: false,
     },
     {
-        icon: FolderKanban,
-        label: 'Phân tích',
-        href: '/',
-        requireAuth: true,
-    },
-    {
         icon: MessagesSquare,
-        label: 'Cộng đồng',
+        label: 'Blog',
         href: '/',
         requireAuth: false,
     },
