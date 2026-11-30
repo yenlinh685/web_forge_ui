@@ -42,7 +42,7 @@ interface ToolbarAction {
 const TiptapMarkdownEditor: React.FC<TiptapMarkdownEditorProps> = ({
     value,
     onChange,
-    placeholder = 'Nhập nội dung ghi chú (hỗ trợ Markdown)...',
+    placeholder = 'Nhập nội dung ghi chú ...',
     className,
     editorClassName,
 }) => {

@@ -1,11 +1,21 @@
 import { BaseModel, MetaCursorPagination, ResponseCursorPagination } from './apiResponse.type'
 import { UserModel } from './user.type'
 
-type NotificationMetadata = { type: 'course'; course_id: string } | { type: 'group'; group_id: string }
+export type NotificationMetadata =
+    | { type: 'course'; course_id: string }
+    | { type: 'group'; group_id: string }
+    | {
+          type: 'comment_mention' | 'comment_reply'
+          course_slug: string
+          lesson_id: string
+          comment_id: string
+          parent_id: string | null
+      }
 
 export interface NotificationModel extends BaseModel {
     content: string
-    meta_data: NotificationMetadata | null
+    metadata: NotificationMetadata | null
+    meta_data?: NotificationMetadata | null
     actor_id: string
 }
 
