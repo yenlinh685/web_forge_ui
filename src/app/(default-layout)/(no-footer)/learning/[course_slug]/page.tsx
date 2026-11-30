@@ -18,47 +18,63 @@ const LearningPage = () => {
     const router = useRouter()
     const { course_slug } = useParams()
 
-    const { data: course } = useQuery({
+    const {
+        data: course,
+        isError,
+        isFetching,
+    } = useQuery({
         queryKey: queryKeys.courses.detail(course_slug as string),
         queryFn: () => courseServices.getCourseBySlug(course_slug as string),
         enabled: !!course_slug,
     })
 
     useEffect(() => {
-        if (course) {
-            let lastLesson = course.data.chapters[0]?.lessons[0] ?? null
+        if (isError) {
+            router.replace('/courses')
+            return
+        }
 
-            for (let i = 0; i < course.data.chapters.length; i++) {
-                const chapter = course.data.chapters[i]
+        if (isFetching || !course) {
+            return
+        }
 
-                let isContinue = true
+        if (!course.data.is_joined) {
+            router.replace(`/courses/${course_slug}`)
+            return
+        }
 
-                for (let j = 0; j < chapter.lessons.length; j++) {
-                    const lesson = chapter.lessons[j]
+        let lastLesson = course.data.chapters[0]?.lessons[0] ?? null
 
-                    lastLesson = lesson
+        for (let i = 0; i < course.data.chapters.length; i++) {
+            const chapter = course.data.chapters[i]
 
-                    if (lesson.progress === null || lesson.progress?.status === 'IN_PROGRESS') {
-                        isContinue = false
+            let isContinue = true
 
-                        break
-                    }
-                }
+            for (let j = 0; j < chapter.lessons.length; j++) {
+                const lesson = chapter.lessons[j]
 
-                if (!isContinue) {
+                lastLesson = lesson
+
+                if (lesson.progress === null || lesson.progress?.status === 'IN_PROGRESS') {
+                    isContinue = false
+
                     break
                 }
             }
 
-            if (lastLesson) {
-                router.replace(`/learning/${course_slug}/${lastLesson.id}`)
-            } else {
-                toast.error('Không tìm thấy bài học')
-
-                router.replace('/courses')
+            if (!isContinue) {
+                break
             }
         }
-    }, [course, router, course_slug])
+
+        if (lastLesson) {
+            router.replace(`/learning/${course_slug}/${lastLesson.id}`)
+        } else {
+            toast.error('Không tìm thấy bài học')
+
+            router.replace('/courses')
+        }
+    }, [course, isError, isFetching, router, course_slug])
 
     return <></>
 }

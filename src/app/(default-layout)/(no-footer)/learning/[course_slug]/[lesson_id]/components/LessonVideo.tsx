@@ -6,9 +6,9 @@ import Image from 'next/image'
 import { toast } from 'sonner'
 
 import Markdown from '~/components/markdown/Markdown'
+import usePassLesson from '~/hooks/usePassLession'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { ApiResponse } from '~/types/apiResponse.type'
-import usePassLesson from '~/hooks/usePassLession'
 
 const WATCHED_THRESHOLD = 0.75
 const SEEK_TOLERANCE_SECONDS = 2
@@ -18,8 +18,12 @@ interface LessonVideoProps {
 }
 
 const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
+    const thumbnailUrl = lesson.data.video?.thumbnail_url?.trim() || ''
+
+    const [hasStarted, setHasStarted] = useState(false)
     const [isPlaying, setIsPlaying] = useState(false)
-    const [isThumbnailLoaded, setIsThumbnailLoaded] = useState(false)
+    const [isThumbnailLoaded, setIsThumbnailLoaded] = useState(!thumbnailUrl)
+    const [hasThumbnailError, setHasThumbnailError] = useState(false)
 
     const { passLesson } = usePassLesson(lesson.data)
 
@@ -62,11 +66,6 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
             lastTimeRef.current = currentTime
             maxWatchedRef.current = Math.max(maxWatchedRef.current, currentTime)
 
-            console.log('currentTime', currentTime)
-            console.log('durationRef.current', durationRef.current)
-            console.log('watchedSecondsRef.current', watchedSecondsRef.current)
-            console.log('WATCHED_THRESHOLD', WATCHED_THRESHOLD)
-
             if (durationRef.current > 0 && watchedSecondsRef.current >= durationRef.current * WATCHED_THRESHOLD) {
                 passLesson()
             }
@@ -75,22 +74,29 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
         [isCompleted],
     )
 
-    const showThumbnail = !isPlaying
+    const hasValidThumbnail = Boolean(thumbnailUrl) && !hasThumbnailError
+    const showThumbnail = !hasStarted && hasValidThumbnail
+    const shouldMountPlayer = isThumbnailLoaded || !hasValidThumbnail || hasStarted
 
     return (
         <div className="mx-auto gap-x-8 pb-4">
             <div className="max-w-full min-w-0">
                 <div className="3xl:px-60 relative w-full overflow-hidden bg-black px-0 xl:px-20">
                     <div className="mx-auto aspect-video w-full max-w-7xl">
-                        {isThumbnailLoaded && (
+                        {shouldMountPlayer && (
                             <ReactPlayer
                                 ref={playerRef}
-                                url={`${lesson.data.video?.video_url}`}
+                                url={lesson.data.video?.video_url || ''}
                                 width="100%"
                                 height="100%"
                                 controls
                                 playing={isPlaying}
                                 playsinline
+                                onPlay={() => {
+                                    setHasStarted(true)
+                                    setIsPlaying(true)
+                                }}
+                                onPause={() => setIsPlaying(false)}
                                 onProgress={handleProgress}
                                 progressInterval={500}
                                 onDuration={(duration) => {
@@ -110,33 +116,42 @@ const LessonVideo: React.FC<LessonVideoProps> = ({ lesson }) => {
                         )}
                     </div>
 
-                    <button
-                        type="button"
-                        className={`group absolute inset-0 z-10 cursor-pointer bg-black transition-opacity duration-300 ${
-                            showThumbnail ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
-                        }`}
-                        onClick={() => setIsPlaying(true)}
-                        aria-label="Phát video"
-                        tabIndex={showThumbnail ? 0 : -1}
-                    >
-                        <Image
-                            src={lesson?.data?.video?.thumbnail_url || ''}
-                            alt={lesson?.data.title || 'Video thumbnail'}
-                            fill
-                            className="object-cover"
-                            sizes="(max-width: 1024px) 100vw, 66vw"
-                            priority
-                            onLoad={() => setIsThumbnailLoaded(true)}
-                        />
+                    {hasValidThumbnail && (
+                        <button
+                            type="button"
+                            className={`group absolute inset-0 z-10 cursor-pointer bg-black transition-opacity duration-300 ${
+                                showThumbnail ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+                            }`}
+                            onClick={() => {
+                                setHasStarted(true)
+                                setIsPlaying(true)
+                            }}
+                            aria-label="Phát video"
+                            tabIndex={showThumbnail ? 0 : -1}
+                        >
+                            <Image
+                                src={thumbnailUrl}
+                                alt={lesson?.data.title || 'Video thumbnail'}
+                                fill
+                                className="object-cover"
+                                sizes="(max-width: 1024px) 100vw, 66vw"
+                                priority
+                                onLoad={() => setIsThumbnailLoaded(true)}
+                                onError={() => {
+                                    setHasThumbnailError(true)
+                                    setIsThumbnailLoaded(true)
+                                }}
+                            />
 
-                        <div className="absolute inset-0 flex items-center justify-center bg-linear-to-t from-black/40 to-transparent">
-                            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black/40 shadow-lg transition-transform duration-200 group-hover:scale-110">
-                                <svg className="ml-1 h-9 w-9 text-white" fill="currentColor" viewBox="0 0 24 24">
-                                    <path d="M8 5v14l11-7z" />
-                                </svg>
+                            <div className="absolute inset-0 flex items-center justify-center bg-linear-to-t from-black/40 to-transparent">
+                                <div className="flex h-16 w-16 items-center justify-center rounded-full bg-black/40 shadow-lg transition-transform duration-200 group-hover:scale-110">
+                                    <svg className="ml-1 h-9 w-9 text-white" fill="currentColor" viewBox="0 0 24 24">
+                                        <path d="M8 5v14l11-7z" />
+                                    </svg>
+                                </div>
                             </div>
-                        </div>
-                    </button>
+                        </button>
+                    )}
                 </div>
 
                 <div className="3xl:px-60 mx-auto mt-6 max-w-7xl px-2">

@@ -14,6 +14,7 @@ import { Separator } from '~/components/ui/separator'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
 import formatDuration from '~/helper/formatDuration'
 import handleApiError from '~/helper/handleApiError'
+import { queryClient } from '~/lib/queryClient'
 import { queryKeys } from '~/lib/queryKey'
 import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
@@ -48,6 +49,11 @@ const CourseDetailPage = () => {
             await courseServices.registerCourse({
                 courseId: course?.data.id as string,
             })
+
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: queryKeys.courses.all }),
+                queryClient.removeQueries({ queryKey: queryKeys.lessons.all }),
+            ])
 
             toast.success('Đăng kí khóa học thành công')
 
