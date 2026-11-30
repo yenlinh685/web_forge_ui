@@ -27,4 +27,9 @@ export const queryKeys = {
         byLesson: (lessonId: string, sort?: LessonNoteSort) =>
             sort ? (['lesson-notes', lessonId, sort] as const) : (['lesson-notes', lessonId] as const),
     },
+    lessonComments: {
+        all: ['lesson-comments'] as const,
+        byLesson: (lessonId: string) => ['lesson-comments', lessonId] as const,
+        list: (lessonId: string, parentId: string | null) => ['lesson-comments', lessonId, parentId ?? 'root'] as const,
+    },
 } as const

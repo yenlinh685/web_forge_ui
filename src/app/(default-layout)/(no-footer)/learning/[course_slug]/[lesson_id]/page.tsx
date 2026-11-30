@@ -1,11 +1,12 @@
 'use client'
 
 import React, { useCallback, useEffect, useRef, useState } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { AxiosError } from 'axios'
-import { Menu } from 'lucide-react'
+import { Menu, MessageSquare } from 'lucide-react'
 import { toast } from 'sonner'
 
+import LessonCommentsSheet from './components/comments/LessonCommentsSheet'
 import LessonCoding from './components/LessonCoding'
 import LessonDocument from './components/LessonDocument'
 import LessonQuiz from './components/LessonQuiz'
@@ -18,6 +19,7 @@ import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from 
 import { Sidebar, SidebarProvider } from '~/components/ui/sidebar'
 import { Skeleton } from '~/components/ui/skeleton'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
+import { useLessonCommentSocket } from '~/hooks/useLessonCommentSocket'
 import { queryKeys } from '~/lib/queryKey'
 import * as lessonServices from '~/services/lessonService'
 
@@ -25,11 +27,18 @@ const LessonPage = () => {
     const router = useRouter()
 
     const { lesson_id, course_slug } = useParams()
+    const searchParams = useSearchParams()
     const lessonId = lesson_id as string
 
     const videoControllerRef = useRef<LessonVideoController | null>(null)
     const [currentVideoSecond, setCurrentVideoSecond] = useState(0)
     const [createNoteRequest, setCreateNoteRequest] = useState<CreateNoteRequest | null>(null)
+    const [isCommentsOpen, setIsCommentsOpen] = useState(false)
+
+    const { flashingIds, unreadCount, triggerFlash } = useLessonCommentSocket({
+        lessonId,
+        isCommentsOpen,
+    })
 
     const {
         data: lesson,
@@ -45,7 +54,8 @@ const LessonPage = () => {
     useEffect(() => {
         setCurrentVideoSecond(0)
         setCreateNoteRequest(null)
-    }, [lessonId])
+        setIsCommentsOpen(searchParams.get('openComments') === '1')
+    }, [lessonId, searchParams])
 
     useEffect(() => {
         if (!isFetching && isFetched && error) {
@@ -215,6 +225,34 @@ const LessonPage = () => {
                     </DrawerContent>
                 </Drawer>
             </footer>
+
+            {lesson && (
+                <>
+                    <Button
+                        type="button"
+                        variant="default"
+                        onClick={() => setIsCommentsOpen(true)}
+                        className="fixed right-5 bottom-[calc(var(--footer-height)+16px)] z-40 h-11 gap-2 rounded-full px-4 shadow-lg"
+                        aria-label="Mở bình luận"
+                    >
+                        <MessageSquare className="size-4" />
+                        <span>Hỏi đáp</span>
+                        {unreadCount > 0 && (
+                            <span className="bg-destructive text-destructive-foreground flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold">
+                                {unreadCount > 9 ? '9+' : unreadCount}
+                            </span>
+                        )}
+                    </Button>
+
+                    <LessonCommentsSheet
+                        lessonId={lesson.data.id}
+                        open={isCommentsOpen}
+                        onOpenChange={setIsCommentsOpen}
+                        flashingIds={flashingIds}
+                        onTriggerFlash={triggerFlash}
+                    />
+                </>
+            )}
         </SidebarProvider>
     )
 }

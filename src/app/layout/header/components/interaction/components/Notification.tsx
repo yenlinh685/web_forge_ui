@@ -1,11 +1,13 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import InfiniteScroll from 'react-infinite-scroll-component'
 import { Bell } from 'lucide-react'
+import { toast } from 'sonner'
 
 import NotificationItem from './NotificationItem'
 import { InfiniteData, useInfiniteQuery, useMutation } from '@tanstack/react-query'
+import Markdown from '~/components/markdown/Markdown'
 import { Button } from '~/components/ui/button'
 import { Popover, PopoverContent, PopoverHeader, PopoverTitle, PopoverTrigger } from '~/components/ui/popover'
 import { ScrollArea } from '~/components/ui/scroll-area'
@@ -13,6 +15,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip
 import handleApiError from '~/helper/handleApiError'
 import { queryClient } from '~/lib/queryClient'
 import { queryKeys } from '~/lib/queryKey'
+import { getSocket } from '~/lib/socket'
 import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 import * as notificationServices from '~/services/notificationService'
@@ -48,6 +51,54 @@ const Notification = () => {
 
         enabled: !!currentUser,
     })
+
+    useEffect(() => {
+        if (!currentUser) return
+
+        const socket = getSocket()
+        if (!socket.connected) {
+            socket.connect()
+        }
+
+        const handleNewNotification = (incoming: NotificationResponse['data'][0]) => {
+            queryClient.setQueryData<InfiniteData<NotificationResponse>>(
+                queryKeys.notifications.list(queryParams),
+                (oldData) => {
+                    if (!oldData) return oldData
+
+                    const alreadyExists = oldData.pages.some((page) =>
+                        page.data.some((item) => item.id === incoming.id),
+                    )
+                    if (alreadyExists) return oldData
+
+                    return {
+                        ...oldData,
+                        pages: oldData.pages.map((page, index) => ({
+                            ...page,
+                            data: index === 0 ? [incoming, ...page.data] : page.data,
+                            meta: {
+                                ...page.meta,
+                                unseen_count: (page.meta.unseen_count ?? 0) + 1,
+                            },
+                        })),
+                    }
+                },
+            )
+
+            hasMounted.current = false
+            toast.info(
+                <div className="line-clamp-2 text-sm leading-snug [&_p]:mb-0 [&_p]:inline [&_strong]:font-semibold">
+                    <Markdown allowHtml={false}>{incoming.content}</Markdown>
+                </div>,
+            )
+        }
+
+        socket.on('notification:new', handleNewNotification)
+
+        return () => {
+            socket.off('notification:new', handleNewNotification)
+        }
+    }, [currentUser])
 
     const { mutate: markAllAsSeen } = useMutation({
         mutationFn: notificationServices.markAllAsSeen,

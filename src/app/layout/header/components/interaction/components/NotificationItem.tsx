@@ -1,7 +1,9 @@
+import { useRouter } from 'next/navigation'
 import moment from 'moment-timezone'
 
 import 'moment/locale/vi'
 import { InfiniteData, useMutation } from '@tanstack/react-query'
+import Markdown from '~/components/markdown/Markdown'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
 import handleApiError from '~/helper/handleApiError'
 import { queryClient } from '~/lib/queryClient'
@@ -18,6 +20,8 @@ interface NotificationItemProps {
 }
 
 const NotificationItem: React.FC<NotificationItemProps> = ({ notification, queryParams }) => {
+    const router = useRouter()
+
     const { mutate: markAsRead } = useMutation({
         mutationFn: () => notificationServices.markAsRead(notification.id),
         onMutate: async (notificationId: string) => {
@@ -65,10 +69,18 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, query
     })
 
     const handleNavigate = () => {
-        switch (notification.meta_data?.type) {
+        const metadata = notification.metadata ?? notification.meta_data
+
+        switch (metadata?.type) {
             case 'course':
                 break
             case 'group':
+                break
+            case 'comment_mention':
+            case 'comment_reply':
+                if (metadata.course_slug && metadata.lesson_id) {
+                    router.push(`/learning/${metadata.course_slug}/${metadata.lesson_id}?openComments=1`)
+                }
                 break
             default:
                 break
@@ -91,7 +103,9 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, query
             <UserAvatar src={notification.actor.avatar_url} className="size-13" />
 
             <div className="flex-1 pr-4">
-                <p className="line-clamp-2 text-sm font-medium">{notification.content}</p>
+                <div className="text-foreground/90 line-clamp-2 text-sm leading-snug [&_p]:mb-0 [&_p]:inline [&_strong]:font-semibold">
+                    <Markdown allowHtml={false}>{notification.content}</Markdown>
+                </div>
 
                 <span className="text-muted-foreground text-xs">
                     {moment.tz(notification.created_at, 'Asia/Ho_Chi_Minh').fromNow()}

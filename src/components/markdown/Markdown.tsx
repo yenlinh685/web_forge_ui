@@ -4,6 +4,7 @@ import React, { useState } from 'react'
 import ReactMarkdown from 'react-markdown'
 import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { prism } from 'react-syntax-highlighter/dist/esm/styles/prism'
+import Link from 'next/link'
 import { Check, Copy } from 'lucide-react'
 import rehypeRaw from 'rehype-raw'
 import remarkGfm from 'remark-gfm'
@@ -12,6 +13,7 @@ import { Button } from '../ui/button'
 
 interface MarkdownProps {
     children: string
+    allowHtml?: boolean
 }
 
 interface CodeBlockProps {
@@ -63,11 +65,11 @@ const CodeBlock: React.FC<CodeBlockProps> = ({ language, value }) => {
     )
 }
 
-const Markdown: React.FC<MarkdownProps> = ({ children }) => {
+const Markdown: React.FC<MarkdownProps> = ({ children, allowHtml = true }) => {
     return (
         <ReactMarkdown
             remarkPlugins={[remarkGfm]}
-            rehypePlugins={[rehypeRaw]}
+            rehypePlugins={allowHtml ? [rehypeRaw] : []}
             components={{
                 p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                 h1: ({ children }) => <h1 className="mb-2 text-3xl font-bold">{children}</h1>,
@@ -76,16 +78,29 @@ const Markdown: React.FC<MarkdownProps> = ({ children }) => {
                 ul: ({ children }) => <ul className="mb-2 ml-4 list-disc last:mb-0">{children}</ul>,
                 ol: ({ children }) => <ol className="mb-2 ml-4 list-decimal last:mb-0">{children}</ol>,
                 li: ({ children }) => <li className="mb-1 last:mb-0">{children}</li>,
-                a: ({ href, children }) => (
-                    <a
-                        href={href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-blue-500 hover:underline dark:text-blue-400"
-                    >
-                        {children}
-                    </a>
-                ),
+                a: ({ href, children }) => {
+                    if (href?.startsWith('/user/')) {
+                        return (
+                            <Link
+                                href={{ pathname: href }}
+                                className="bg-primary/10 text-primary hover:bg-primary/20 inline-flex items-center rounded px-1.5 py-0.5 font-medium no-underline transition-colors"
+                            >
+                                {children}
+                            </Link>
+                        )
+                    }
+
+                    return (
+                        <a
+                            href={href}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="text-blue-500 hover:underline dark:text-blue-400"
+                        >
+                            {children}
+                        </a>
+                    )
+                },
                 code: ({ className, children, ...props }) => {
                     const match = /language-(\w+)/.exec(className || '')
                     const codeString = String(children).replace(/\n$/, '')
