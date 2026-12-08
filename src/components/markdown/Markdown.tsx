@@ -121,6 +121,15 @@ const Markdown: React.FC<MarkdownProps> = ({ children, allowHtml = true }) => {
                         {children}
                     </blockquote>
                 ),
+                img: ({ src, alt }) => (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                        src={src}
+                        alt={alt || ''}
+                        loading="lazy"
+                        className="my-3 max-h-[500px] max-w-full rounded-lg border border-gray-200 object-contain dark:border-gray-800"
+                    />
+                ),
                 hr: () => <hr className="my-3" />,
             }}
         >

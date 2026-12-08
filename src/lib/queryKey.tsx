@@ -1,8 +1,14 @@
 import { GetCoursesParams as CourseListParams } from '~/services/courseServices'
 import { GetNotificationsParams } from '~/services/notificationService'
+import { GetBlogsParams } from '~/types/blog.type'
 import { LessonNoteSort } from '~/types/note.type'
 
 export const queryKeys = {
+    blogs: {
+        all: ['blogs'] as const,
+        list: (params: Partial<GetBlogsParams>) => ['blogs', 'list', params] as const,
+        detail: (blogId: string) => ['blogs', 'detail', blogId] as const,
+    },
     courses: {
         all: ['courses'] as const,
         list: (params: Partial<CourseListParams>) => ['courses', 'list', params] as const,
