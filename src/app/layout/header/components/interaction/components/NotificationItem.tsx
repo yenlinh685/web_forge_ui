@@ -78,7 +78,9 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, query
                 break
             case 'comment_mention':
             case 'comment_reply':
-                if (metadata.course_slug && metadata.lesson_id) {
+                if (metadata.blog_slug) {
+                    router.push(`/blogs/${metadata.blog_slug}?openComments=1`)
+                } else if (metadata.course_slug && metadata.lesson_id) {
                     router.push(`/learning/${metadata.course_slug}/${metadata.lesson_id}?openComments=1`)
                 }
                 break

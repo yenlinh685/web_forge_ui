@@ -14,7 +14,7 @@ import { SuggestionOptions, SuggestionProps } from '@tiptap/suggestion'
 import { Button } from '~/components/ui/button'
 import { cn } from '~/lib/utils'
 import * as commentServices from '~/services/commentService'
-import { CommentMentionModel, MentionCandidate } from '~/types/comment.type'
+import { CommentableType, CommentMentionModel, MentionCandidate } from '~/types/comment.type'
 
 export interface CommentEditorPayload {
     markdown: string
@@ -22,7 +22,9 @@ export interface CommentEditorPayload {
 }
 
 interface TiptapCommentEditorProps {
-    lessonId: string
+    lessonId?: string
+    targetType?: CommentableType
+    targetId?: string
     initialMarkdown?: string
     initialMentions?: CommentMentionModel[]
     initialReplyTarget?: {
@@ -129,12 +131,20 @@ const CommentMentionExtension = Mention.extend({
     },
 })
 
-const createMentionSuggestion = (lessonId: string): Omit<SuggestionOptions<MentionCandidate>, 'editor'> => ({
+const createMentionSuggestion = (
+    targetType: CommentableType,
+    targetId: string,
+): Omit<SuggestionOptions<MentionCandidate>, 'editor'> => ({
     char: '@',
     allowSpaces: false,
     items: async ({ query }) => {
         try {
-            const response = await commentServices.getMentionCandidates({ lessonId, q: query })
+            if (!targetId) return []
+
+            const response =
+                targetType === 'BLOG'
+                    ? await commentServices.getBlogMentionCandidates({ blogId: targetId, q: query })
+                    : await commentServices.getMentionCandidates({ lessonId: targetId, q: query })
             return response.data ?? []
         } catch {
             return []
@@ -205,6 +215,8 @@ const createMentionSuggestion = (lessonId: string): Omit<SuggestionOptions<Menti
 
 const TiptapCommentEditor: React.FC<TiptapCommentEditorProps> = ({
     lessonId,
+    targetType = 'LESSON',
+    targetId,
     initialMarkdown = '',
     initialMentions,
     initialReplyTarget = null,
@@ -237,6 +249,8 @@ const TiptapCommentEditor: React.FC<TiptapCommentEditorProps> = ({
         return map
     }, [initialMentions, initialReplyTarget])
 
+    const resolvedTargetId = targetId ?? lessonId ?? ''
+
     const mentionExtension = useMemo(
         () =>
             CommentMentionExtension.configure({
@@ -246,9 +260,9 @@ const TiptapCommentEditor: React.FC<TiptapCommentEditorProps> = ({
                 renderText({ node }) {
                     return `@${node.attrs.label ?? node.attrs.nickname ?? ''}`
                 },
-                suggestion: createMentionSuggestion(lessonId),
+                suggestion: createMentionSuggestion(targetType, resolvedTargetId),
             }),
-        [lessonId],
+        [resolvedTargetId, targetType],
     )
 
     const initialEditorConfig = useMemo(() => {

@@ -1,7 +1,8 @@
 'use client'
 
 import React from 'react'
-import { Bookmark, Clock, MessageSquare } from 'lucide-react'
+import Link from 'next/link'
+import { Bookmark, Clock, Hash, MessageSquare } from 'lucide-react'
 import moment from 'moment-timezone'
 
 import 'moment/locale/vi'
@@ -15,6 +16,7 @@ interface BlogItemProps {
     blog: BlogModel
     isTogglingSave?: boolean
     onToggleSave: (blogId: string) => void
+    onSelectTag?: (tagSlug: string) => void
 }
 
 /**
@@ -46,7 +48,7 @@ const estimateReadingMinutes = (text: string) => {
     return Math.max(1, Math.ceil(wordCount / 200))
 }
 
-const BlogItem: React.FC<BlogItemProps> = ({ blog, isTogglingSave = false, onToggleSave }) => {
+const BlogItem: React.FC<BlogItemProps> = ({ blog, isTogglingSave = false, onToggleSave, onSelectTag }) => {
     const authorName = blog.author?.full_name || blog.author?.nickname || 'Thành viên H9N'
     const { thumbnailUrl, plainText } = parseBlogPreview(blog.content)
     const readingMinutes = estimateReadingMinutes(plainText)
@@ -58,14 +60,7 @@ const BlogItem: React.FC<BlogItemProps> = ({ blog, isTogglingSave = false, onTog
                 <div className="flex min-w-0 items-center gap-3">
                     <UserAvatar src={blog.author?.avatar_url} fullName={authorName} className="size-9 shrink-0" />
                     <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
-                            <p className="truncate text-sm font-semibold text-slate-900">{authorName}</p>
-                            {blog.author?.nickname && (
-                                <span className="text-muted-foreground hidden truncate text-xs sm:inline">
-                                    @{blog.author.nickname}
-                                </span>
-                            )}
-                        </div>
+                        <p className="truncate text-sm font-semibold text-slate-900">{authorName}</p>
                         <p className="text-muted-foreground text-xs">{moment(blog.created_at).fromNow()}</p>
                     </div>
                 </div>
@@ -91,8 +86,8 @@ const BlogItem: React.FC<BlogItemProps> = ({ blog, isTogglingSave = false, onTog
                 </Tooltip>
             </div>
 
-            {/* Tiêu đề, đoạn trích đã chuẩn hóa và ảnh thumbnail đầu tiên nếu có */}
-            <div className="mt-4 flex items-start justify-between gap-4">
+            {/* Tiêu đề, đoạn trích đã chuẩn hóa và ảnh thumbnail (click để xem chi tiết blog) */}
+            <Link href={`/blogs/${blog.slug}`} className="mt-4 flex items-start justify-between gap-4">
                 <div className="min-w-0 flex-1 space-y-2">
                     <h2 className="group-hover:text-chart-4 line-clamp-2 text-lg leading-snug font-bold text-slate-900 transition-colors sm:text-xl">
                         {blog.title}
@@ -111,18 +106,36 @@ const BlogItem: React.FC<BlogItemProps> = ({ blog, isTogglingSave = false, onTog
                         className="h-20 w-28 shrink-0 rounded-xl border border-slate-200 object-cover sm:h-24 sm:w-36"
                     />
                 )}
-            </div>
+            </Link>
 
-            {/* Thông số phụ của bài viết */}
-            <div className="mt-4 flex flex-wrap items-center gap-4 border-t border-slate-100 pt-3 text-xs text-slate-500">
-                <span className="inline-flex items-center gap-1.5">
-                    <Clock className="size-3.5" />
-                    {readingMinutes} phút đọc
-                </span>
-                <span className="inline-flex items-center gap-1.5">
-                    <MessageSquare className="size-3.5" />
-                    {blog.comments_count} bình luận
-                </span>
+            {/* Thông số phụ và danh sách tag của bài viết */}
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-3">
+                <div className="flex flex-wrap items-center gap-4 text-xs text-slate-500">
+                    <span className="inline-flex items-center gap-1.5">
+                        <Clock className="size-3.5" />
+                        {readingMinutes} phút đọc
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                        <MessageSquare className="size-3.5" />
+                        {blog.comments_count} bình luận
+                    </span>
+                </div>
+
+                {blog.tags && blog.tags.length > 0 && (
+                    <div className="flex flex-wrap items-center gap-1.5">
+                        {blog.tags.map((tag) => (
+                            <button
+                                key={tag.id}
+                                type="button"
+                                onClick={() => onSelectTag?.(tag.slug)}
+                                className="hover:border-chart-4/40 hover:text-chart-4 inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs font-medium text-slate-600 transition-colors"
+                            >
+                                <Hash className="size-3" />
+                                <span>{tag.name}</span>
+                            </button>
+                        ))}
+                    </div>
+                )}
             </div>
         </article>
     )

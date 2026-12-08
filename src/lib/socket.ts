@@ -9,12 +9,14 @@ export interface SocketAck {
 }
 
 export interface CommentRealtimePayload {
-    lesson_id: string
+    lesson_id?: string
+    blog_id?: string
     comment: CommentModel
 }
 
 export interface CommentDeletedPayload {
-    lesson_id: string
+    lesson_id?: string
+    blog_id?: string
     comment_id: string
     parent_id: string | null
 }
@@ -27,8 +29,8 @@ export interface ServerToClientEvents {
 }
 
 export interface ClientToServerEvents {
-    'comment:join': (payload: { lesson_id: string }, callback?: (ack: SocketAck) => void) => void
-    'comment:leave': (payload: { lesson_id: string }) => void
+    'comment:join': (payload: { lesson_id?: string; blog_id?: string }, callback?: (ack: SocketAck) => void) => void
+    'comment:leave': (payload: { lesson_id?: string; blog_id?: string }) => void
 }
 
 let socketInstance: Socket<ServerToClientEvents, ClientToServerEvents> | null = null
