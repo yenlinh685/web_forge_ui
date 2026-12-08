@@ -177,12 +177,13 @@ const LessonCommentsSheet: React.FC<LessonCommentsSheetProps> = ({
                         placeholder="Đặt câu hỏi hoặc chia sẻ thảo luận..."
                         submitLabel="Bình luận"
                         isSubmitting={createRootMutation.isPending}
-                        onSubmit={({ markdown, mentionedUserIds }) => {
+                        onSubmit={({ markdown, mentionedUserIds, attachments }) => {
                             createRootMutation.mutate({
                                 lessonId,
                                 parent_id: null,
                                 content: markdown,
                                 mentioned_user_ids: mentionedUserIds,
+                                attachments,
                             })
                         }}
                     />

@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import 'moment/locale/vi'
 import CommentForm from './CommentForm'
 import { InfiniteData, useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import CommentAttachmentsGrid from '~/components/comment-editor/CommentAttachmentsGrid'
 import Markdown from '~/components/markdown/Markdown'
 import { Button } from '~/components/ui/button'
 import { Spinner } from '~/components/ui/spinner'
@@ -299,26 +300,32 @@ const CommentItem: React.FC<CommentItemProps> = ({ lessonId, comment, visualDept
                                     lessonId={lessonId}
                                     initialMarkdown={comment.content}
                                     initialMentions={comment.mentions}
+                                    initialAttachments={comment.attachments}
                                     submitLabel="Cập nhật"
                                     autoFocus
                                     showCancel
                                     isSubmitting={updateMutation.isPending}
                                     onCancel={() => setIsEditing(false)}
-                                    onSubmit={({ markdown, mentionedUserIds }) => {
+                                    onSubmit={({ markdown, mentionedUserIds, attachments, keepAttachmentIds }) => {
                                         updateMutation.mutate({
                                             lessonId,
                                             commentId: comment.id,
                                             content: markdown,
                                             mentioned_user_ids: mentionedUserIds,
+                                            attachments,
+                                            keep_attachment_ids: keepAttachmentIds,
                                         })
                                     }}
                                 />
                             </div>
                         ) : (
                             <>
-                                <div className="text-foreground/90 mt-1.5 text-sm wrap-break-word">
-                                    <Markdown allowHtml={false}>{comment.content}</Markdown>
-                                </div>
+                                {comment.content && (
+                                    <div className="text-foreground/90 mt-1.5 text-sm wrap-break-word">
+                                        <Markdown allowHtml={false}>{comment.content}</Markdown>
+                                    </div>
+                                )}
+                                <CommentAttachmentsGrid attachments={comment.attachments} />
 
                                 <div className="mt-2 flex flex-wrap items-center gap-3">
                                     <button
@@ -368,12 +375,13 @@ const CommentItem: React.FC<CommentItemProps> = ({ lessonId, comment, visualDept
                         showCancel
                         isSubmitting={replyMutation.isPending}
                         onCancel={() => setIsReplying(false)}
-                        onSubmit={({ markdown, mentionedUserIds }) => {
+                        onSubmit={({ markdown, mentionedUserIds, attachments }) => {
                             replyMutation.mutate({
                                 lessonId,
                                 parent_id: comment.id,
                                 content: markdown,
                                 mentioned_user_ids: mentionedUserIds,
+                                attachments,
                             })
                         }}
                     />

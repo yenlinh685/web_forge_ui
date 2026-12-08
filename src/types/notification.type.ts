@@ -6,8 +6,10 @@ export type NotificationMetadata =
     | { type: 'group'; group_id: string }
     | {
           type: 'comment_mention' | 'comment_reply'
-          course_slug: string
-          lesson_id: string
+          course_slug?: string
+          lesson_id?: string
+          blog_slug?: string
+          blog_id?: string
           comment_id: string
           parent_id: string | null
       }

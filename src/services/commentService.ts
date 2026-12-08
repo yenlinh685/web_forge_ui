@@ -1,22 +1,36 @@
 import { ApiResponse } from '~/types/apiResponse.type'
 import {
+    CommentAttachmentInput,
     CommentModel,
     CommentsResponse,
+    CreateBlogCommentPayload,
     CreateCommentPayload,
+    DeleteBlogCommentPayload,
     DeleteCommentPayload,
+    GetBlogCommentsParams,
     GetCommentsParams,
     MentionCandidate,
+    UpdateBlogCommentPayload,
     UpdateCommentPayload,
 } from '~/types/comment.type'
 import axiosClient from '~/utils/axiosClient'
 
-export const getLessonComments = async ({
-    lessonId,
+type CommentRouteScope = 'lessons' | 'blogs'
+
+const getCommentsByScope = async ({
+    scope,
+    targetId,
     parentId = null,
     limit = 15,
     cursor,
-}: GetCommentsParams): Promise<CommentsResponse> => {
-    const { data } = await axiosClient.get<CommentsResponse>(`/lessons/${lessonId}/comments`, {
+}: {
+    scope: CommentRouteScope
+    targetId: string
+    parentId?: string | null
+    limit?: number
+    cursor?: string
+}): Promise<CommentsResponse> => {
+    const { data } = await axiosClient.get<CommentsResponse>(`/${scope}/${targetId}/comments`, {
         params: {
             ...(parentId ? { parent_id: parentId } : {}),
             limit,
@@ -27,48 +41,81 @@ export const getLessonComments = async ({
     return data
 }
 
-export const createLessonComment = async ({
-    lessonId,
-    content,
+const createCommentByScope = async ({
+    scope,
+    targetId,
+    content = '',
     parent_id = null,
     mentioned_user_ids = [],
-}: CreateCommentPayload): Promise<ApiResponse<CommentModel>> => {
-    const { data } = await axiosClient.post<ApiResponse<CommentModel>>(`/lessons/${lessonId}/comments`, {
+    attachments = [],
+}: {
+    scope: CommentRouteScope
+    targetId: string
+    content?: string
+    parent_id?: string | null
+    mentioned_user_ids?: string[]
+    attachments?: CommentAttachmentInput[]
+}): Promise<ApiResponse<CommentModel>> => {
+    const { data } = await axiosClient.post<ApiResponse<CommentModel>>(`/${scope}/${targetId}/comments`, {
         content,
         parent_id,
         mentioned_user_ids,
+        attachments,
     })
 
     return data
 }
 
-export const updateLessonComment = async ({
-    lessonId,
+const updateCommentByScope = async ({
+    scope,
+    targetId,
     commentId,
-    content,
+    content = '',
     mentioned_user_ids,
-}: UpdateCommentPayload): Promise<ApiResponse<CommentModel>> => {
-    const { data } = await axiosClient.patch<ApiResponse<CommentModel>>(`/lessons/${lessonId}/comments/${commentId}`, {
+    attachments,
+    keep_attachment_ids,
+}: {
+    scope: CommentRouteScope
+    targetId: string
+    commentId: string
+    content?: string
+    mentioned_user_ids?: string[]
+    attachments?: CommentAttachmentInput[]
+    keep_attachment_ids?: string[]
+}): Promise<ApiResponse<CommentModel>> => {
+    const { data } = await axiosClient.patch<ApiResponse<CommentModel>>(`/${scope}/${targetId}/comments/${commentId}`, {
         content,
         mentioned_user_ids,
+        attachments,
+        keep_attachment_ids,
     })
 
     return data
 }
 
-export const deleteLessonComment = async ({ lessonId, commentId }: DeleteCommentPayload): Promise<void> => {
-    await axiosClient.delete(`/lessons/${lessonId}/comments/${commentId}`)
+const deleteCommentByScope = async ({
+    scope,
+    targetId,
+    commentId,
+}: {
+    scope: CommentRouteScope
+    targetId: string
+    commentId: string
+}): Promise<void> => {
+    await axiosClient.delete(`/${scope}/${targetId}/comments/${commentId}`)
 }
 
-export const getMentionCandidates = async ({
-    lessonId,
+const getMentionCandidatesByScope = async ({
+    scope,
+    targetId,
     q = '',
 }: {
-    lessonId: string
+    scope: CommentRouteScope
+    targetId: string
     q?: string
 }): Promise<ApiResponse<MentionCandidate[]>> => {
     const { data } = await axiosClient.get<ApiResponse<MentionCandidate[]>>(
-        `/lessons/${lessonId}/comments/mention-candidates`,
+        `/${scope}/${targetId}/comments/mention-candidates`,
         {
             params: { q },
         },
@@ -76,3 +123,39 @@ export const getMentionCandidates = async ({
 
     return data
 }
+
+/**
+ * API bình luận bài học
+ */
+export const getLessonComments = ({ lessonId, ...rest }: GetCommentsParams) =>
+    getCommentsByScope({ scope: 'lessons', targetId: lessonId, ...rest })
+
+export const createLessonComment = ({ lessonId, ...rest }: CreateCommentPayload) =>
+    createCommentByScope({ scope: 'lessons', targetId: lessonId, ...rest })
+
+export const updateLessonComment = ({ lessonId, ...rest }: UpdateCommentPayload) =>
+    updateCommentByScope({ scope: 'lessons', targetId: lessonId, ...rest })
+
+export const deleteLessonComment = ({ lessonId, commentId }: DeleteCommentPayload) =>
+    deleteCommentByScope({ scope: 'lessons', targetId: lessonId, commentId })
+
+export const getMentionCandidates = ({ lessonId, q }: { lessonId: string; q?: string }) =>
+    getMentionCandidatesByScope({ scope: 'lessons', targetId: lessonId, q })
+
+/**
+ * API bình luận blog
+ */
+export const getBlogComments = ({ blogId, ...rest }: GetBlogCommentsParams) =>
+    getCommentsByScope({ scope: 'blogs', targetId: blogId, ...rest })
+
+export const createBlogComment = ({ blogId, ...rest }: CreateBlogCommentPayload) =>
+    createCommentByScope({ scope: 'blogs', targetId: blogId, ...rest })
+
+export const updateBlogComment = ({ blogId, ...rest }: UpdateBlogCommentPayload) =>
+    updateCommentByScope({ scope: 'blogs', targetId: blogId, ...rest })
+
+export const deleteBlogComment = ({ blogId, commentId }: DeleteBlogCommentPayload) =>
+    deleteCommentByScope({ scope: 'blogs', targetId: blogId, commentId })
+
+export const getBlogMentionCandidates = ({ blogId, q }: { blogId: string; q?: string }) =>
+    getMentionCandidatesByScope({ scope: 'blogs', targetId: blogId, q })

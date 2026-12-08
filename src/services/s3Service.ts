@@ -3,7 +3,7 @@ import axios from 'axios'
 import { ApiResponse } from '~/types/apiResponse.type'
 import axiosClient from '~/utils/axiosClient'
 
-export type S3Folder = 'avatars' | 'courses' | 'lessons' | 'blogs'
+export type S3Folder = 'avatars' | 'courses' | 'lessons' | 'blogs' | 'comments'
 
 export const ALLOWED_IMAGE_MIME_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/jpg', 'image/gif'] as const
 export type AllowedImageMimeType = (typeof ALLOWED_IMAGE_MIME_TYPES)[number]

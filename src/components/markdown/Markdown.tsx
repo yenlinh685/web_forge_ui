@@ -103,31 +103,74 @@ const Markdown: React.FC<MarkdownProps> = ({ children, allowHtml = true }) => {
                 },
                 code: ({ className, children, ...props }) => {
                     const match = /language-(\w+)/.exec(className || '')
-                    const codeString = String(children).replace(/\n$/, '')
+                    const rawContent = String(children)
+                    const codeString = rawContent.replace(/\n$/, '')
 
                     if (match) {
                         return <CodeBlock language={match[1]} value={codeString} />
                     }
 
+                    if (rawContent.includes('\n')) {
+                        return <CodeBlock language="text" value={codeString} />
+                    }
+
                     return (
-                        <code className="rounded bg-cyan-200/60 px-1 py-0.5" {...props}>
+                        <code className="rounded bg-cyan-200/60 px-1 py-0.5 text-[0.9em]" {...props}>
                             {children}
                         </code>
                     )
                 },
                 pre: ({ children }) => <>{children}</>,
                 blockquote: ({ children }) => (
-                    <blockquote className="border-l-2 border-gray-300 pl-3 italic dark:border-gray-600">
+                    <blockquote className="my-3 border-l-4 border-gray-300 pl-3 text-gray-600 italic dark:border-gray-600 dark:text-gray-300">
                         {children}
                     </blockquote>
                 ),
+                table: ({ children }) => (
+                    <div className="my-4 overflow-x-auto rounded-lg border border-gray-200 dark:border-gray-800">
+                        <table className="w-full border-collapse text-left text-sm">{children}</table>
+                    </div>
+                ),
+                thead: ({ children }) => <thead className="bg-gray-50 dark:bg-gray-900">{children}</thead>,
+                tbody: ({ children }) => (
+                    <tbody className="divide-y divide-gray-200 dark:divide-gray-800">{children}</tbody>
+                ),
+                tr: ({ children }) => (
+                    <tr className="border-b border-gray-200 last:border-b-0 dark:border-gray-800">{children}</tr>
+                ),
+                th: ({ children }) => (
+                    <th className="border-r border-gray-200 px-3 py-2 font-semibold text-gray-900 last:border-r-0 dark:border-gray-800 dark:text-gray-100">
+                        {children}
+                    </th>
+                ),
+                td: ({ children }) => (
+                    <td className="border-r border-gray-200 px-3 py-2 text-gray-700 last:border-r-0 dark:border-gray-800 dark:text-gray-300">
+                        {children}
+                    </td>
+                ),
+                del: ({ children }) => <del className="text-gray-500 line-through">{children}</del>,
+                input: ({ type, checked, ...props }) => {
+                    if (type === 'checkbox') {
+                        return (
+                            <input
+                                type="checkbox"
+                                checked={Boolean(checked)}
+                                readOnly
+                                className="accent-primary mr-2 inline-block size-4 cursor-default align-middle"
+                                {...props}
+                            />
+                        )
+                    }
+
+                    return <input type={type} {...props} />
+                },
                 img: ({ src, alt }) => (
                     // eslint-disable-next-line @next/next/no-img-element
                     <img
                         src={src}
                         alt={alt || ''}
                         loading="lazy"
-                        className="my-3 max-h-[500px] max-w-full rounded-lg border border-gray-200 object-contain dark:border-gray-800"
+                        className="my-3 max-h-125 max-w-full rounded-lg border border-gray-200 object-contain dark:border-gray-800"
                     />
                 ),
                 hr: () => <hr className="my-3" />,

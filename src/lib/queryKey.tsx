@@ -1,13 +1,14 @@
 import { GetCoursesParams as CourseListParams } from '~/services/courseServices'
 import { GetNotificationsParams } from '~/services/notificationService'
-import { GetBlogsParams } from '~/types/blog.type'
+import { GetBlogsParams, GetBlogTagsParams } from '~/types/blog.type'
 import { LessonNoteSort } from '~/types/note.type'
 
 export const queryKeys = {
     blogs: {
         all: ['blogs'] as const,
         list: (params: Partial<GetBlogsParams>) => ['blogs', 'list', params] as const,
-        detail: (blogId: string) => ['blogs', 'detail', blogId] as const,
+        detail: (slug: string) => ['blogs', 'detail', slug] as const,
+        tags: (params: Partial<GetBlogTagsParams> = {}) => ['blogs', 'tags', params] as const,
     },
     courses: {
         all: ['courses'] as const,
@@ -37,5 +38,10 @@ export const queryKeys = {
         all: ['lesson-comments'] as const,
         byLesson: (lessonId: string) => ['lesson-comments', lessonId] as const,
         list: (lessonId: string, parentId: string | null) => ['lesson-comments', lessonId, parentId ?? 'root'] as const,
+    },
+    blogComments: {
+        all: ['blog-comments'] as const,
+        byBlog: (blogId: string) => ['blog-comments', blogId] as const,
+        list: (blogId: string, parentId: string | null) => ['blog-comments', blogId, parentId ?? 'root'] as const,
     },
 } as const
