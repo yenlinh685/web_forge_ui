@@ -1,4 +1,4 @@
-import { GetCoursesParams as CourseListParams } from '~/services/courseServices'
+import { GetAdminCoursesParams, GetCoursesParams as CourseListParams } from '~/services/courseServices'
 import { GetNotificationsParams } from '~/services/notificationService'
 import { GetRoadmapsParams } from '~/services/roadmapService'
 import { GetBlogsParams, GetBlogTagsParams } from '~/types/blog.type'
@@ -14,6 +14,7 @@ export const queryKeys = {
     courses: {
         all: ['courses'] as const,
         list: (params: Partial<CourseListParams>) => ['courses', 'list', params] as const,
+        adminList: (params: Partial<GetAdminCoursesParams>) => ['courses', 'admin-list', params] as const,
         detail: (slug: string) => ['courses', 'detail', slug] as const,
     },
     roadmaps: {
