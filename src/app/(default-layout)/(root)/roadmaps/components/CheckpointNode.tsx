@@ -141,7 +141,7 @@ const CheckpointNode: React.FC<CheckpointNodeProps> = ({
             {(isInProgress || isCompleted) && checkpoint.courses.length > 0 && (
                 <div className="bg-muted mt-3 h-1.5 w-full overflow-hidden rounded-full">
                     <div
-                        className="from-chart-5 to-chart-3 h-full rounded-full bg-linear-to-r transition-all duration-300"
+                        className="bg-chart-5 h-full rounded-full transition-all duration-300"
                         style={{ width: `${checkpoint.progress_percent}%` }}
                     />
                 </div>
