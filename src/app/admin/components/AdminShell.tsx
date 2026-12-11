@@ -4,7 +4,7 @@ import React, { useState } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Compass, ExternalLink, Home, LayoutDashboard, LogOut, Map, Menu, ShieldAlert } from 'lucide-react'
+import { BookOpen, Compass, ExternalLink, Home, LayoutDashboard, LogOut, Map, Menu, ShieldAlert } from 'lucide-react'
 
 import NavLink from '~/components/nav-link/NavLink'
 import { Button } from '~/components/ui/button'
@@ -22,6 +22,12 @@ const ADMIN_NAV_ITEMS = [
         href: '/admin' as const,
         icon: LayoutDashboard,
         exact: true,
+    },
+    {
+        label: 'Khóa học',
+        href: '/admin/courses' as const,
+        icon: BookOpen,
+        exact: false,
     },
     {
         label: 'Lộ trình học tập',
@@ -159,7 +165,11 @@ const AdminShell = ({ children }: { children: React.ReactNode }) => {
 
     const isAdmin = currentUser?.role === 'admin'
 
-    const pageTitle = pathname.startsWith('/admin/roadmaps') ? 'Quản lý Lộ trình học tập' : 'Tổng quan quản trị'
+    const pageTitle = pathname.startsWith('/admin/roadmaps')
+        ? 'Quản lý Lộ trình học tập'
+        : pathname.startsWith('/admin/courses')
+          ? 'Quản lý Khóa học'
+          : 'Tổng quan quản trị'
 
     if (isAuthenticating) {
         return (
