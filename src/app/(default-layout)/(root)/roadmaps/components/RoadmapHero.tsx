@@ -107,7 +107,7 @@ const RoadmapHero: React.FC<RoadmapHeroProps> = ({
 
                             <div className="bg-muted mt-2.5 h-2.5 w-full overflow-hidden rounded-full">
                                 <motion.div
-                                    className="from-chart-5 to-chart-3 h-full rounded-full bg-linear-to-r"
+                                    className="bg-chart-5 h-full rounded-full"
                                     initial={prefersReducedMotion ? { width: `${progressPercent}%` } : { width: 0 }}
                                     animate={{ width: `${progressPercent}%` }}
                                     transition={{ duration: prefersReducedMotion ? 0 : 0.6, ease: 'easeOut' }}
