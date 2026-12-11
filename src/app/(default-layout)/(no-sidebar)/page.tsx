@@ -128,16 +128,18 @@ const HomePage = () => {
                                 Bắt đầu ngay <ArrowRight className="size-4" />
                             </ButtonAnimate>
                         </Link>
-                        <ButtonAnimate
-                            initial={{ opacity: 0, x: 20 }}
-                            transition={{ duration: 0.8, delay: 2 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true }}
-                            variant="outline"
-                            className="px-8 py-5 transition-colors"
-                        >
-                            Khám phá lộ trình
-                        </ButtonAnimate>
+                        <Link href={'/roadmaps'}>
+                            <ButtonAnimate
+                                initial={{ opacity: 0, x: 20 }}
+                                transition={{ duration: 0.8, delay: 2 }}
+                                whileInView={{ opacity: 1, x: 0 }}
+                                viewport={{ once: true }}
+                                variant="outline"
+                                className="px-8 py-5 transition-colors"
+                            >
+                                Khám phá lộ trình
+                            </ButtonAnimate>
+                        </Link>
                     </div>
                 </div>
             </section>
@@ -242,21 +244,23 @@ const HomePage = () => {
                         </p>
                     </div>
 
-                    <ButtonAnimate
-                        initial={{ opacity: 0, x: 20 }}
-                        transition={{ duration: 0.7, delay: 0.5 }}
-                        whileInView={{
-                            opacity: 1,
-                            x: 0,
-                        }}
-                        viewport={{
-                            once: true,
-                        }}
-                        variant="default"
-                        className="bg-chart-5 hover:bg-chart-4 w-fit px-6 py-5 transition-colors"
-                    >
-                        Khám phá Roadmap ngay
-                    </ButtonAnimate>
+                    <Link href={'/roadmaps'} className="w-fit">
+                        <ButtonAnimate
+                            initial={{ opacity: 0, x: 20 }}
+                            transition={{ duration: 0.7, delay: 0.5 }}
+                            whileInView={{
+                                opacity: 1,
+                                x: 0,
+                            }}
+                            viewport={{
+                                once: true,
+                            }}
+                            variant="default"
+                            className="bg-chart-5 hover:bg-chart-4 w-fit px-6 py-5 transition-colors"
+                        >
+                            Khám phá Roadmap ngay
+                        </ButtonAnimate>
+                    </Link>
                 </motion.div>
                 <motion.div
                     initial={{ opacity: 0, y: 20 }}

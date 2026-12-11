@@ -20,7 +20,7 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
         icon: Map,
         label: 'Roadmap',
-        href: '/',
+        href: '/roadmaps',
         requireAuth: false,
     },
     {

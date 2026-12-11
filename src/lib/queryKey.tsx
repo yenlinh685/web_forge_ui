@@ -1,5 +1,6 @@
 import { GetCoursesParams as CourseListParams } from '~/services/courseServices'
 import { GetNotificationsParams } from '~/services/notificationService'
+import { GetRoadmapsParams } from '~/services/roadmapService'
 import { GetBlogsParams, GetBlogTagsParams } from '~/types/blog.type'
 import { LessonNoteSort } from '~/types/note.type'
 
@@ -14,6 +15,11 @@ export const queryKeys = {
         all: ['courses'] as const,
         list: (params: Partial<CourseListParams>) => ['courses', 'list', params] as const,
         detail: (slug: string) => ['courses', 'detail', slug] as const,
+    },
+    roadmaps: {
+        all: ['roadmaps'] as const,
+        list: (params: Partial<GetRoadmapsParams> = {}) => ['roadmaps', 'list', params] as const,
+        detail: (slug: string) => ['roadmaps', 'detail', slug] as const,
     },
     notifications: {
         all: ['notifications'] as const,
