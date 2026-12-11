@@ -1,6 +1,6 @@
 'use client'
 
-import { Menu, Plus, Search, Settings2, X } from 'lucide-react'
+import { LayoutDashboard, Menu, Plus, Search, X } from 'lucide-react'
 
 import LogoutButton from '~/app/layout/sidebar/components/logout-button/LogOutButton'
 import MobileSearch from '~/components/mobile-search/MobileSearch'
@@ -82,12 +82,12 @@ const MobileSidebar = () => {
                         {currentUser?.role === 'admin' && (
                             <DrawerClose autoFocus asChild>
                                 <NavLink
-                                    href="/admin/roadmaps"
+                                    href="/admin"
                                     className="hover:bg-muted/80 flex w-full items-center justify-start gap-2 rounded-md px-2 py-4 text-sm font-semibold"
                                     activeClassName="text-chart-5 bg-muted"
                                 >
-                                    <Settings2 className="size-5 font-bold" />
-                                    Quản lý Roadmap
+                                    <LayoutDashboard className="size-5 font-bold" />
+                                    Dashboard
                                 </NavLink>
                             </DrawerClose>
                         )}
