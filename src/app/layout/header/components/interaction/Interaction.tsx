@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { LogOut, SearchIcon, Timer } from 'lucide-react'
+import { LogOut, SearchIcon, Settings2, Timer } from 'lucide-react'
 
 import Notification from './components/Notification'
 import MobileSearch from '~/components/mobile-search/MobileSearch'
@@ -107,6 +107,14 @@ const Interaction = ({ className = '', accessToken }: InteractionProps) => {
                                         </DropdownMenuItem>
                                     )
                                 })}
+                                {currentUser?.role === 'admin' && (
+                                    <DropdownMenuItem asChild>
+                                        <Link href="/admin/roadmaps">
+                                            <Settings2 />
+                                            Quản lý Roadmap
+                                        </Link>
+                                    </DropdownMenuItem>
+                                )}
                             </DropdownMenuGroup>
                             <DropdownMenuSeparator />
                             <DropdownMenuItem variant="destructive" onClick={handleLogOut}>

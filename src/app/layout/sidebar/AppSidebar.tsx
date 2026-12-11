@@ -1,7 +1,7 @@
 'use client'
 
 import React from 'react'
-import { Plus } from 'lucide-react'
+import { Plus, Settings2 } from 'lucide-react'
 
 import NavLink from '~/components/nav-link/NavLink'
 import { Button } from '~/components/ui/button'
@@ -15,10 +15,14 @@ import {
 } from '~/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import { SIDEBAR_ITEMS } from '~/constants/sidebar'
+import { selectCurrentUser } from '~/redux/selector'
+import { useAppSelector } from '~/redux/types'
 
 const AppSidebar = () => {
     const { state } = useSidebar()
+    const currentUser = useAppSelector(selectCurrentUser)
     const isCollapsed = state === 'collapsed'
+    const isAdmin = currentUser?.role === 'admin'
 
     return (
         <Sidebar
@@ -77,6 +81,35 @@ const AppSidebar = () => {
                             </Tooltip>
                         )
                     })}
+
+                    {isAdmin && (
+                        <Tooltip delayDuration={300}>
+                            <TooltipTrigger asChild>
+                                <NavLink
+                                    href="/admin/roadmaps"
+                                    className="group relative text-[#45464D]"
+                                    activeClassName="text-chart-4! [&_button]:hover:text-chart-4 is-active"
+                                >
+                                    <div className="bg-chart-4 invisible absolute top-3 bottom-3 left-0.5 w-0.75 rounded group-[.is-active]:visible"></div>
+
+                                    <Button
+                                        variant={'ghost'}
+                                        className="w-full justify-start gap-2 py-6 text-sm font-semibold group-data-[state=collapsed]:py-5 hover:bg-zinc-200/60"
+                                    >
+                                        <Settings2 className="size-5 font-bold" />
+                                        <p className="transition-all group-data-[state=collapsed]:invisible group-data-[state=collapsed]:w-0 group-data-[state=collapsed]:opacity-0 group-data-[state=collapsed]:duration-100 group-data-[state=expanded]:duration-0">
+                                            Quản lý Roadmap
+                                        </p>
+                                    </Button>
+                                </NavLink>
+                            </TooltipTrigger>
+                            {isCollapsed && (
+                                <TooltipContent side="right" align="center">
+                                    Quản lý Roadmap
+                                </TooltipContent>
+                            )}
+                        </Tooltip>
+                    )}
                 </div>
             </SidebarContent>
             <SidebarFooter />
