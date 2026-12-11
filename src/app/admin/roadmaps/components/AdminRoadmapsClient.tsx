@@ -1,27 +1,21 @@
 'use client'
 
-import React, { useMemo, useState } from 'react'
+import React, { useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
-import {
-    ArrowDown,
-    ArrowUp,
-    BookOpen,
-    Clock,
-    ExternalLink,
-    Layers,
-    Pencil,
-    Plus,
-    ShieldAlert,
-    Trash2,
-} from 'lucide-react'
+import { useSearchParams } from 'next/navigation'
+import { ArrowDown, ArrowUp, BookOpen, Clock, ExternalLink, Layers, Pencil, Plus, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
-import RoadmapIcon from '../../../roadmaps/components/RoadmapIcon'
-import { CHECKPOINT_NODE_TYPE_META, COURSE_LEVEL_META, ROADMAP_STATUS_META } from '../../../roadmaps/constants'
 import AdminCheckpointCoursesDialog from './AdminCheckpointCoursesDialog'
 import AdminCheckpointFormDialog from './AdminCheckpointFormDialog'
 import AdminRoadmapFormDialog from './AdminRoadmapFormDialog'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import RoadmapIcon from '~/app/(default-layout)/(root)/roadmaps/components/RoadmapIcon'
+import {
+    CHECKPOINT_NODE_TYPE_META,
+    COURSE_LEVEL_META,
+    ROADMAP_STATUS_META,
+} from '~/app/(default-layout)/(root)/roadmaps/constants'
 import { Button } from '~/components/ui/button'
 import {
     Dialog,
@@ -36,18 +30,25 @@ import { Spinner } from '~/components/ui/spinner'
 import handleApiError from '~/helper/handleApiError'
 import { queryKeys } from '~/lib/queryKey'
 import { cn } from '~/lib/utils'
-import { selectCurrentUser, selectIsAuthenticating } from '~/redux/selector'
+import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 import * as roadmapService from '~/services/roadmapService'
 import { RoadmapCheckpointModel, RoadmapSummaryModel } from '~/types/roadmap.type'
 
 const AdminRoadmapsClient = () => {
     const queryClient = useQueryClient()
+    const searchParams = useSearchParams()
     const currentUser = useAppSelector(selectCurrentUser)
-    const isAuthenticating = useAppSelector(selectIsAuthenticating)
     const isAdmin = currentUser?.role === 'admin'
+    const trackParam = searchParams.get('track') || ''
 
-    const [selectedSlug, setSelectedSlug] = useState<string>('')
+    const [selectedSlug, setSelectedSlug] = useState<string>(trackParam)
+
+    useEffect(() => {
+        if (trackParam) {
+            setSelectedSlug(trackParam)
+        }
+    }, [trackParam])
 
     const [roadmapDialogOpen, setRoadmapDialogOpen] = useState(false)
     const [editingRoadmap, setEditingRoadmap] = useState<RoadmapSummaryModel | null>(null)
@@ -135,37 +136,8 @@ const AdminRoadmapsClient = () => {
         })
     }
 
-    if (isAuthenticating) {
-        return (
-            <div className="mx-auto w-full max-w-6xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
-                <Skeleton className="h-24 w-full rounded-2xl" />
-                <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-                    <Skeleton className="h-96 rounded-2xl" />
-                    <Skeleton className="h-96 rounded-2xl" />
-                </div>
-            </div>
-        )
-    }
-
-    if (!isAdmin) {
-        return (
-            <div className="mx-auto max-w-xl px-4 py-20 text-center">
-                <div className="bg-card border-border rounded-2xl border p-10 shadow-xs">
-                    <ShieldAlert className="text-destructive mx-auto size-10" aria-hidden="true" />
-                    <h1 className="text-foreground mt-4 text-xl font-bold">Không có quyền truy cập</h1>
-                    <p className="text-muted-foreground mt-2 text-sm">
-                        Trang quản lý lộ trình chỉ dành cho tài khoản Quản trị viên (Admin).
-                    </p>
-                    <Button asChild className="mt-6">
-                        <Link href="/roadmaps">Quay lại trang Lộ trình</Link>
-                    </Button>
-                </div>
-            </div>
-        )
-    }
-
     return (
-        <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="w-full space-y-6">
             {/* Header */}
             <header className="bg-card border-border flex flex-col gap-4 rounded-2xl border p-6 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
                 <div>
