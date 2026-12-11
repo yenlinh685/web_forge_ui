@@ -246,15 +246,6 @@ const AdminShell = ({ children }: { children: React.ReactNode }) => {
                             <span className={cn('text-foreground truncate font-semibold')}>{pageTitle}</span>
                         </nav>
                     </div>
-
-                    <div className="flex shrink-0 items-center gap-2.5">
-                        <Button asChild variant="outline" size="sm" className="gap-1.5">
-                            <Link href="/roadmaps">
-                                <Compass className="size-4" aria-hidden="true" />
-                                <span className="hidden sm:inline">Xem Lộ trình công khai</span>
-                            </Link>
-                        </Button>
-                    </div>
                 </header>
 
                 <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
