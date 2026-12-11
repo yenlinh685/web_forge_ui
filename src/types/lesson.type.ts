@@ -1,12 +1,14 @@
 import { BaseModel } from './apiResponse.type'
 
+export type LessonType = 'VIDEO' | 'CODING' | 'QUESTION' | 'DOCUMENT'
+
 export interface LessonModel extends BaseModel {
     chapter_id: string
     uploaded_by: string
     title: string
     content: string
     order: number
-    type: 'VIDEO' | 'CODING' | 'QUESTION' | 'DOCUMENT'
+    type: LessonType
     user_codes?: UserCodingFileModel[]
     lesson_questions?: LessonQuestionModel[]
 }

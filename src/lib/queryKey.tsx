@@ -21,6 +21,10 @@ export const queryKeys = {
         list: (params: Partial<GetRoadmapsParams> = {}) => ['roadmaps', 'list', params] as const,
         detail: (slug: string) => ['roadmaps', 'detail', slug] as const,
     },
+    stats: {
+        all: ['stats'] as const,
+        adminOverview: ['stats', 'admin-overview'] as const,
+    },
     notifications: {
         all: ['notifications'] as const,
         list: (params: Partial<GetNotificationsParams>) => ['notifications', 'list', params] as const,
