@@ -5,6 +5,7 @@ import type { Route } from 'next'
 import { usePathname, useRouter, useSearchParams } from 'next/navigation'
 import { Filter, Map, RotateCcw, Search, X } from 'lucide-react'
 
+import CheckpointDetailModal from './CheckpointDetailModal'
 import RoadmapHero from './RoadmapHero'
 import WindingRoadmapCanvas from './WindingRoadmapCanvas'
 import { useQuery } from '@tanstack/react-query'
@@ -120,6 +121,16 @@ const RoadmapsClient = () => {
         })
     }, [activeRoadmap?.checkpoints, searchText, selectedLevel, onlyIncomplete])
 
+    const activeCheckpointIndex = useMemo(() => {
+        if (!activeCheckpointId) return -1
+        return filteredCheckpoints.findIndex((cp) => cp.id === activeCheckpointId)
+    }, [filteredCheckpoints, activeCheckpointId])
+
+    const activeCheckpoint = useMemo(() => {
+        if (!activeCheckpointId) return null
+        return (activeRoadmap?.checkpoints ?? []).find((cp) => cp.id === activeCheckpointId) ?? null
+    }, [activeRoadmap?.checkpoints, activeCheckpointId])
+
     const updateUrlParams = (nextTrack: string, nextCheckpoint?: string | null) => {
         const params = new URLSearchParams(searchParams.toString())
         if (nextTrack) {
@@ -148,6 +159,26 @@ const RoadmapsClient = () => {
     const handleSelectCheckpoint = (checkpoint: RoadmapCheckpointModel) => {
         setActiveCheckpointId(checkpoint.id)
         updateUrlParams(resolvedSlug, checkpoint.id)
+    }
+
+    const handleSheetOpenChange = (open: boolean) => {
+        if (!open) {
+            setActiveCheckpointId(null)
+            updateUrlParams(resolvedSlug, null)
+        }
+    }
+
+    const handleNavigateCheckpoint = (direction: -1 | 1) => {
+        const list = filteredCheckpoints
+        if (list.length === 0) return
+
+        const currentIndex = list.findIndex((cp) => cp.id === activeCheckpointId)
+        if (currentIndex === -1) return
+
+        const nextIndex = currentIndex + direction
+        if (nextIndex >= 0 && nextIndex < list.length) {
+            handleSelectCheckpoint(list[nextIndex])
+        }
     }
 
     const hasActiveFilter = Boolean(searchText.trim() || selectedLevel || onlyIncomplete)
@@ -338,6 +369,23 @@ const RoadmapsClient = () => {
                     onSelectCheckpoint={handleSelectCheckpoint}
                 />
             )}
+
+            <CheckpointDetailModal
+                checkpoint={activeCheckpoint}
+                checkpointIndex={
+                    activeCheckpointIndex >= 0
+                        ? activeCheckpointIndex
+                        : (activeRoadmap?.checkpoints ?? []).findIndex((cp) => cp.id === activeCheckpoint?.id)
+                }
+                totalCheckpoints={
+                    activeCheckpointIndex >= 0 ? filteredCheckpoints.length : (activeRoadmap?.checkpoints ?? []).length
+                }
+                open={Boolean(activeCheckpoint)}
+                onOpenChange={handleSheetOpenChange}
+                onNavigatePrev={() => handleNavigateCheckpoint(-1)}
+                onNavigateNext={() => handleNavigateCheckpoint(1)}
+                isAuthenticated={isAuthenticated}
+            />
         </div>
     )
 }
