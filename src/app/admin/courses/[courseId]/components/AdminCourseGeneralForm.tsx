@@ -1,7 +1,7 @@
 'use client'
 
-import React, { useMemo, useRef, useState } from 'react'
-import { ChevronDown, ChevronRight, ImagePlus, Save, Settings2, Upload } from 'lucide-react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
+import { AlertCircle, ChevronDown, ChevronRight, ImagePlus, Save, Settings2, Upload } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -14,7 +14,7 @@ import { Textarea } from '~/components/ui/textarea'
 import handleApiError from '~/helper/handleApiError'
 import { queryKeys } from '~/lib/queryKey'
 import * as courseServices from '~/services/courseServices'
-import { uploadImageToS3 } from '~/services/s3Service'
+import { uploadImageToS3, validateImageFile } from '~/services/s3Service'
 import { COURSE_LEVELS, COURSE_STATUS, CourseLevel, CourseModel, CourseStatus } from '~/types/course.type'
 
 interface AdminCourseGeneralFormProps {
@@ -61,10 +61,19 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
     const [detail, setDetail] = useState(course?.detail ?? '')
 
     const [uploadId, setUploadId] = useState('')
+    const [pendingImageFile, setPendingImageFile] = useState<File | null>(null)
     const [previewUrl, setPreviewUrl] = useState(course?.thumbnail_url ?? '')
     const [previewError, setPreviewError] = useState(false)
-    const [isUploadingImage, setIsUploadingImage] = useState(false)
     const [errorMessage, setErrorMessage] = useState<string | null>(null)
+    const blobPreviewRef = useRef<string | null>(null)
+
+    useEffect(() => {
+        return () => {
+            if (blobPreviewRef.current) {
+                URL.revokeObjectURL(blobPreviewRef.current)
+            }
+        }
+    }, [])
 
     const { data: categoriesRes } = useQuery({
         queryKey: queryKeys.categories.all,
@@ -91,37 +100,42 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
         }
     }
 
-    const handleSelectImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         if (!file) return
 
+        try {
+            validateImageFile(file)
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Tệp ảnh không hợp lệ')
+            e.target.value = ''
+            return
+        }
+
+        if (blobPreviewRef.current) {
+            URL.revokeObjectURL(blobPreviewRef.current)
+        }
         const localObjectUrl = URL.createObjectURL(file)
+        blobPreviewRef.current = localObjectUrl
+
+        setPendingImageFile(file)
+        setUploadId('')
         setPreviewUrl(localObjectUrl)
         setPreviewError(false)
-        setIsUploadingImage(true)
         setErrorMessage(null)
-
-        try {
-            const uploaded = await uploadImageToS3(file, 'courses')
-            setUploadId(uploaded.upload_id)
-            setPreviewUrl(uploaded.url || localObjectUrl)
-            toast.success('Đã tải ảnh bìa lên thành công!')
-        } catch (error) {
-            setUploadId('')
-            setPreviewUrl(course?.thumbnail_url ?? '')
-            if (error instanceof Error && !('response' in error)) {
-                toast.error(error.message)
-            } else {
-                handleApiError(error)
-            }
-        } finally {
-            setIsUploadingImage(false)
-            e.target.value = ''
-        }
+        e.target.value = ''
     }
 
     const saveMutation = useMutation({
         mutationFn: async () => {
+            let finalUploadId = uploadId
+            if (pendingImageFile) {
+                const uploaded = await uploadImageToS3(pendingImageFile, 'courses')
+                finalUploadId = uploaded.upload_id
+                setUploadId(uploaded.upload_id)
+                setPendingImageFile(null)
+            }
+
             if (course) {
                 const res = await courseServices.updateCourse({
                     courseId: course.id,
@@ -134,7 +148,7 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
                         level,
                         status,
                         detail: detail.trim() || null,
-                        ...(uploadId ? { upload_id: uploadId } : {}),
+                        ...(finalUploadId ? { upload_id: finalUploadId } : {}),
                     },
                 })
                 return { mode: 'edit' as const, data: res.data }
@@ -148,7 +162,7 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
                 tag_id: tagId,
                 level,
                 status,
-                upload_id: uploadId,
+                upload_id: finalUploadId,
                 detail: detail.trim() || null,
             })
             return { mode: 'create' as const, data: res.data }
@@ -194,12 +208,8 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
             setErrorMessage('Vui lòng chọn tag khóa học')
             return
         }
-        if (!isEditMode && !uploadId) {
-            setErrorMessage('Vui lòng tải lên ảnh bìa khóa học')
-            return
-        }
-        if (isUploadingImage) {
-            setErrorMessage('Ảnh bìa đang được tải lên, vui lòng chờ giây lát')
+        if (!isEditMode && !uploadId && !pendingImageFile) {
+            setErrorMessage('Vui lòng chọn ảnh bìa khóa học')
             return
         }
 
@@ -247,15 +257,6 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
 
             {isExpanded && (
                 <form onSubmit={handleSubmit} className="border-border mt-5 space-y-5 border-t pt-5">
-                    {errorMessage && (
-                        <div
-                            role="alert"
-                            className="border-destructive/30 bg-destructive/10 text-destructive rounded-xl border px-3.5 py-2.5 text-xs font-medium"
-                        >
-                            {errorMessage}
-                        </div>
-                    )}
-
                     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
                         <div className="space-y-1.5 sm:col-span-2">
                             <Label htmlFor="course-title">
@@ -426,7 +427,7 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
                                         </div>
                                     )}
 
-                                    {isUploadingImage && (
+                                    {saveMutation.isPending && pendingImageFile && (
                                         <div className="absolute inset-0 flex items-center justify-center bg-black/45">
                                             <Spinner className="size-5 text-white" />
                                         </div>
@@ -437,7 +438,7 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
                                     type="button"
                                     variant="outline"
                                     size="sm"
-                                    disabled={isUploadingImage}
+                                    disabled={saveMutation.isPending}
                                     onClick={() => fileInputRef.current?.click()}
                                     className="w-full gap-1.5"
                                 >
@@ -451,15 +452,27 @@ const AdminCourseGeneralForm: React.FC<AdminCourseGeneralFormProps> = ({ course,
                         </div>
                     </div>
 
-                    <div className="border-border flex items-center justify-end gap-2 border-t pt-4">
-                        <Button type="submit" disabled={saveMutation.isPending || isUploadingImage} className="gap-2">
-                            {saveMutation.isPending ? (
-                                <Spinner className="size-4" />
-                            ) : (
-                                <Save className="size-4" aria-hidden="true" />
-                            )}
-                            {isEditMode ? 'Lưu thông tin chung' : 'Tạo khóa học & Quản lý chương/bài'}
-                        </Button>
+                    <div className="border-border space-y-3 border-t pt-4">
+                        {errorMessage && (
+                            <div
+                                role="alert"
+                                className="border-destructive/30 bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+                            >
+                                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                                <span>{errorMessage}</span>
+                            </div>
+                        )}
+
+                        <div className="flex items-center justify-end gap-2">
+                            <Button type="submit" disabled={saveMutation.isPending} className="gap-2">
+                                {saveMutation.isPending ? (
+                                    <Spinner className="size-4" />
+                                ) : (
+                                    <Save className="size-4" aria-hidden="true" />
+                                )}
+                                {isEditMode ? 'Lưu thông tin chung' : 'Tạo khóa học & Quản lý chương/bài'}
+                            </Button>
+                        </div>
                     </div>
                 </form>
             )}
