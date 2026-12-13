@@ -2,15 +2,15 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
+    AlertCircle,
     CheckCircle2,
     Code2,
     FileCode2,
     FileText,
+    Film,
     FlaskConical,
     HelpCircle,
     ImagePlus,
-    Maximize2,
-    Minimize2,
     Plus,
     Save,
     Sparkles,
@@ -35,7 +35,13 @@ import { queryKeys } from '~/lib/queryKey'
 import { cn } from '~/lib/utils'
 import { AdminLessonItem } from '~/services/courseServices'
 import * as lessonService from '~/services/lessonService'
-import { uploadImageToS3 } from '~/services/s3Service'
+import {
+    readVideoDurationSeconds,
+    uploadImageToS3,
+    uploadVideoToS3,
+    validateImageFile,
+    validateVideoFile,
+} from '~/services/s3Service'
 import { LessonType } from '~/types/lesson.type'
 
 interface LessonInlineFormProps {
@@ -172,14 +178,15 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
 }) => {
     const queryClient = useQueryClient()
     const thumbInputRef = useRef<HTMLInputElement | null>(null)
-    const errorBoxRef = useRef<HTMLDivElement | null>(null)
+    const videoInputRef = useRef<HTMLInputElement | null>(null)
+    const blobThumbUrlRef = useRef<string | null>(null)
+    const blobVideoUrlRef = useRef<string | null>(null)
     const ytDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
     const lastFetchedYtIdRef = useRef<string>(
         lesson?.video?.video_provider === 'YOUTUBE' ? (lesson.video.video_id ?? '') : '',
     )
     const lastAutoTitleRef = useRef<string>('')
 
-    const [isExpandedCanvas, setIsExpandedCanvas] = useState(false)
     const [type, setType] = useState<LessonType>(lesson?.type ?? 'VIDEO')
     const [title, setTitle] = useState(lesson?.title ?? '')
     const [content, setContent] = useState(lesson?.content ?? '')
@@ -187,18 +194,23 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
     // Video state
     const [videoProvider, setVideoProvider] = useState<'YOUTUBE' | 'UPLOAD'>(lesson?.video?.video_provider ?? 'YOUTUBE')
     const [videoPath, setVideoPath] = useState(() => {
-        if (!lesson?.video) return ''
-        if (lesson.video.video_provider === 'YOUTUBE') {
-            return lesson.video.video_id || lesson.video.video_url || ''
-        }
-        return lesson.video.video_url || ''
+        if (!lesson?.video || lesson.video.video_provider !== 'YOUTUBE') return ''
+        return lesson.video.video_id || lesson.video.video_url || ''
     })
     const [duration, setDuration] = useState<string>(lesson?.video?.duration ? String(lesson.video.duration) : '300')
     const [thumbUploadId, setThumbUploadId] = useState('')
+    const [pendingThumbFile, setPendingThumbFile] = useState<File | null>(null)
     const [youtubeThumbUrl, setYoutubeThumbUrl] = useState<string>('')
     const [thumbPreviewUrl, setThumbPreviewUrl] = useState(lesson?.video?.thumbnail_url ?? '')
     const [thumbError, setThumbError] = useState(false)
-    const [isUploadingThumb, setIsUploadingThumb] = useState(false)
+    const [videoUploadId, setVideoUploadId] = useState('')
+    const [pendingVideoFile, setPendingVideoFile] = useState<File | null>(null)
+    const [videoUploadProgress, setVideoUploadProgress] = useState(0)
+    const [isSubmittingUploads, setIsSubmittingUploads] = useState(false)
+    const [uploadedVideoName, setUploadedVideoName] = useState('')
+    const [videoPreviewUrl, setVideoPreviewUrl] = useState(
+        lesson?.video?.video_provider === 'UPLOAD' ? (lesson.video.video_url ?? '') : '',
+    )
     const [isFetchingYoutube, setIsFetchingYoutube] = useState(false)
     const [youtubeWarning, setYoutubeWarning] = useState<string | null>(null)
     const [suggestedYoutubeTitle, setSuggestedYoutubeTitle] = useState<string | null>(null)
@@ -259,6 +271,12 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
         return () => {
             if (ytDebounceRef.current) {
                 clearTimeout(ytDebounceRef.current)
+            }
+            if (blobThumbUrlRef.current) {
+                URL.revokeObjectURL(blobThumbUrlRef.current)
+            }
+            if (blobVideoUrlRef.current) {
+                URL.revokeObjectURL(blobVideoUrlRef.current)
             }
         }
     }, [])
@@ -337,41 +355,115 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
         }
     }
 
-    const handleSelectThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const handleSelectThumbnail = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         if (!file) return
 
+        try {
+            validateImageFile(file)
+        } catch (error) {
+            toast.error(error instanceof Error ? error.message : 'Tệp ảnh không hợp lệ')
+            e.target.value = ''
+            return
+        }
+
+        if (blobThumbUrlRef.current) {
+            URL.revokeObjectURL(blobThumbUrlRef.current)
+        }
         const localUrl = URL.createObjectURL(file)
+        blobThumbUrlRef.current = localUrl
+
+        setPendingThumbFile(file)
+        setThumbUploadId('')
         setThumbPreviewUrl(localUrl)
         setThumbError(false)
-        setIsUploadingThumb(true)
         setFormError(null)
+        e.target.value = ''
+    }
+
+    const handleSelectVideoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
 
         try {
-            const uploaded = await uploadImageToS3(file, 'lessons')
-            setThumbUploadId(uploaded.upload_id)
-            setThumbPreviewUrl(uploaded.url || localUrl)
-            toast.success('Đã tải ảnh thumbnail lên thành công!')
+            validateVideoFile(file)
         } catch (error) {
-            setThumbUploadId('')
-            setThumbPreviewUrl(lesson?.video?.thumbnail_url ?? '')
-            if (error instanceof Error && !('response' in error)) {
-                toast.error(error.message)
-            } else {
-                handleApiError(error)
-            }
-        } finally {
-            setIsUploadingThumb(false)
+            toast.error(error instanceof Error ? error.message : 'Tệp video không hợp lệ')
             e.target.value = ''
+            return
+        }
+
+        if (blobVideoUrlRef.current) {
+            URL.revokeObjectURL(blobVideoUrlRef.current)
+        }
+        const localObjectUrl = URL.createObjectURL(file)
+        blobVideoUrlRef.current = localObjectUrl
+
+        setFormError(null)
+        setPendingVideoFile(file)
+        setVideoUploadId('')
+        setVideoUploadProgress(0)
+        setUploadedVideoName(file.name)
+        setVideoPreviewUrl(localObjectUrl)
+        e.target.value = ''
+
+        const detectedDuration = await readVideoDurationSeconds(file)
+        if (detectedDuration !== null) {
+            setDuration(String(detectedDuration))
         }
     }
 
     const mutation = useMutation({
-        mutationFn: async (payload: lessonService.AdminLessonMutationPayload) => {
-            if (mode === 'edit' && lesson) {
-                return lessonService.updateLesson({ lessonId: lesson.id, payload })
+        mutationFn: async (basePayload: lessonService.AdminLessonMutationPayload) => {
+            let finalPayload = basePayload
+
+            if (basePayload.type === 'VIDEO') {
+                setIsSubmittingUploads(true)
+                try {
+                    let finalThumbUploadId = thumbUploadId
+                    let finalVideoUploadId = videoUploadId
+
+                    if (pendingThumbFile) {
+                        const uploadedThumb = await uploadImageToS3(pendingThumbFile, 'lessons')
+                        finalThumbUploadId = uploadedThumb.upload_id
+                        setThumbUploadId(uploadedThumb.upload_id)
+                        setPendingThumbFile(null)
+                    }
+
+                    if (basePayload.detail.video_provider === 'UPLOAD' && pendingVideoFile) {
+                        setVideoUploadProgress(0)
+                        const uploadedVideo = await uploadVideoToS3(pendingVideoFile, 'lessons', (percent) => {
+                            setVideoUploadProgress(percent)
+                        })
+                        finalVideoUploadId = uploadedVideo.upload_id
+                        setVideoUploadId(uploadedVideo.upload_id)
+                        setPendingVideoFile(null)
+                        setVideoUploadProgress(100)
+                    }
+
+                    finalPayload = {
+                        ...basePayload,
+                        detail: {
+                            ...basePayload.detail,
+                            ...(finalThumbUploadId
+                                ? { upload_id: finalThumbUploadId }
+                                : basePayload.detail.video_provider === 'YOUTUBE' && youtubeThumbUrl
+                                  ? { thumbnail_url: youtubeThumbUrl }
+                                  : {}),
+                            ...(basePayload.detail.video_provider === 'UPLOAD' && finalVideoUploadId
+                                ? { video_upload_id: finalVideoUploadId }
+                                : {}),
+                        },
+                    }
+                } finally {
+                    setIsSubmittingUploads(false)
+                }
             }
-            return lessonService.createLesson({ courseId, chapterId, payload })
+
+            if (mode === 'edit' && lesson) {
+                return lessonService.updateLesson({ lessonId: lesson.id, payload: finalPayload })
+            }
+            return lessonService.createLesson({ courseId, chapterId, payload: finalPayload })
         },
         onSuccess: async (res) => {
             await Promise.all([
@@ -407,8 +499,15 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
 
         if (type === 'VIDEO') {
             const trimmedPath = videoPath.trim()
-            if (!trimmedPath) {
-                setFormError('Vui lòng nhập URL hoặc ID video.')
+            const hasExistingUploadedVideo = mode === 'edit' && lesson?.video?.video_provider === 'UPLOAD'
+
+            if (videoProvider === 'YOUTUBE' && !trimmedPath) {
+                setFormError('Vui lòng nhập URL hoặc ID video YouTube.')
+                return
+            }
+
+            if (videoProvider === 'UPLOAD' && !pendingVideoFile && !videoUploadId && !hasExistingUploadedVideo) {
+                setFormError('Vui lòng chọn tệp video từ máy tính.')
                 return
             }
 
@@ -418,8 +517,8 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                 return
             }
 
-            if (videoProvider === 'UPLOAD' && !thumbUploadId && !lesson?.video?.thumbnail_url) {
-                setFormError('Vui lòng tải lên ảnh bìa cho video tự tải lên.')
+            if (videoProvider === 'UPLOAD' && !pendingThumbFile && !thumbUploadId && !lesson?.video?.thumbnail_url) {
+                setFormError('Vui lòng chọn ảnh bìa cho video tự tải lên.')
                 return
             }
 
@@ -429,13 +528,8 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                 content: trimmedContent,
                 detail: {
                     video_provider: videoProvider,
-                    video_path: trimmedPath,
                     duration: Math.round(parsedDuration),
-                    ...(thumbUploadId
-                        ? { upload_id: thumbUploadId }
-                        : videoProvider === 'YOUTUBE' && youtubeThumbUrl
-                          ? { thumbnail_url: youtubeThumbUrl }
-                          : {}),
+                    ...(videoProvider === 'YOUTUBE' ? { video_path: trimmedPath } : {}),
                 },
             }
         } else if (type === 'QUESTION') {
@@ -525,12 +619,9 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
     return (
         <form
             onSubmit={handleSubmit}
-            className={cn(
-                'border-chart-5/30 bg-card rounded-2xl border p-4 shadow-sm transition-all sm:p-5',
-                isExpandedCanvas && 'ring-chart-5/20 border-chart-5/50 ring-2',
-            )}
+            className="border-chart-5/30 bg-card rounded-2xl border p-4 shadow-sm transition-all sm:p-5"
         >
-            {/* Header thanh công cụ mở rộng */}
+            {/* Header thanh công cụ */}
             <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
                 <div className="flex items-center gap-2">
                     <span className="bg-chart-5/15 text-chart-5 rounded-md px-2 py-0.5 text-xs font-semibold">
@@ -541,47 +632,16 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                     </span>
                 </div>
 
-                <div className="flex items-center gap-1.5">
-                    <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        onClick={() => setIsExpandedCanvas((prev) => !prev)}
-                        className="h-8 gap-1.5 text-xs"
-                    >
-                        {isExpandedCanvas ? (
-                            <>
-                                <Minimize2 className="size-3.5" aria-hidden="true" />
-                                Thu gọn khung soạn
-                            </>
-                        ) : (
-                            <>
-                                <Maximize2 className="size-3.5" aria-hidden="true" />
-                                Mở rộng khung soạn
-                            </>
-                        )}
-                    </Button>
-                    <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon-sm"
-                        onClick={onCancel}
-                        aria-label="Đóng khung soạn bài học"
-                    >
-                        <X className="size-4" aria-hidden="true" />
-                    </Button>
-                </div>
-            </div>
-
-            {formError && (
-                <div
-                    ref={errorBoxRef}
-                    role="alert"
-                    className="border-destructive/30 bg-destructive/10 text-destructive mb-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+                <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={onCancel}
+                    aria-label="Đóng khung soạn bài học"
                 >
-                    {formError}
-                </div>
-            )}
+                    <X className="size-4" aria-hidden="true" />
+                </Button>
+            </div>
 
             <div className="space-y-5">
                 {/* Chọn loại bài học */}
@@ -680,33 +740,93 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                                                 : 'border-border bg-background text-muted-foreground hover:text-foreground',
                                         )}
                                     >
-                                        {provider === 'YOUTUBE' ? 'YouTube URL / ID' : 'Link Upload S3'}
+                                        {provider === 'YOUTUBE' ? 'YouTube URL / ID' : 'Tải video lên RustFS (S3)'}
                                     </button>
                                 ))}
                             </div>
                         </div>
 
-                        <div className="grid gap-4 sm:grid-cols-3">
-                            <div className="space-y-1.5 sm:col-span-2">
-                                <Label htmlFor={`video-path-${lesson?.id ?? 'new'}`}>
-                                    {videoProvider === 'YOUTUBE'
-                                        ? 'Link hoặc Video ID YouTube'
-                                        : 'Đường dẫn / Object Key video'}{' '}
-                                    <span className="text-destructive">*</span>
-                                </Label>
-                                <div className="flex items-center gap-2">
-                                    <Input
-                                        id={`video-path-${lesson?.id ?? 'new'}`}
-                                        value={videoPath}
-                                        onChange={(e) => handleVideoPathChange(e.target.value)}
-                                        placeholder={
-                                            videoProvider === 'YOUTUBE'
-                                                ? 'https://www.youtube.com/watch?v=... hoặc dQw4w9WgXcQ'
-                                                : 'lessons/video-intro.mp4'
-                                        }
-                                        className="flex-1 font-mono text-xs"
+                        {videoProvider === 'UPLOAD' && (
+                            <div className="border-border bg-card space-y-3 rounded-xl border border-dashed p-3.5">
+                                <input
+                                    ref={videoInputRef}
+                                    type="file"
+                                    accept="video/mp4,video/webm,video/ogg,video/quicktime"
+                                    onChange={handleSelectVideoFile}
+                                    className="hidden"
+                                />
+
+                                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <span className="bg-chart-5/10 text-chart-5 flex size-10 shrink-0 items-center justify-center rounded-xl">
+                                            <Film className="size-5" aria-hidden="true" />
+                                        </span>
+                                        <div className="min-w-0">
+                                            <p className="text-foreground truncate text-xs font-semibold">
+                                                {uploadedVideoName
+                                                    ? `${uploadedVideoName}${pendingVideoFile ? ' (Chờ tải lên khi bấm lưu)' : ''}`
+                                                    : videoPreviewUrl
+                                                      ? 'Video đã tải lên RustFS / S3'
+                                                      : 'Chọn file video từ máy tính (chỉ tải lên RustFS khi bấm Tạo/Lưu)'}
+                                            </p>
+                                            <p className="text-muted-foreground text-[11px]">
+                                                Hỗ trợ MP4, WEBM, OGG, MOV tối đa 1GB · Tự động nhận thời lượng video
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={mutation.isPending}
+                                        onClick={() => videoInputRef.current?.click()}
+                                        className="w-fit shrink-0 gap-1.5"
+                                    >
+                                        <Upload className="size-3.5" aria-hidden="true" />
+                                        {videoPreviewUrl ? 'Đổi file video' : 'Chọn video từ máy'}
+                                    </Button>
+                                </div>
+
+                                {mutation.isPending && isSubmittingUploads && pendingVideoFile && (
+                                    <div className="space-y-1">
+                                        <div className="bg-muted h-2 w-full overflow-hidden rounded-full">
+                                            <div
+                                                className="bg-chart-5 h-full rounded-full transition-all duration-200"
+                                                style={{ width: `${videoUploadProgress}%` }}
+                                            />
+                                        </div>
+                                        <p className="text-muted-foreground text-right font-mono text-[11px]">
+                                            Đang tải trực tiếp lên RustFS: {videoUploadProgress}%
+                                        </p>
+                                    </div>
+                                )}
+
+                                {videoPreviewUrl && (
+                                    <video
+                                        src={videoPreviewUrl}
+                                        controls
+                                        preload="metadata"
+                                        className="border-border aspect-video max-h-56 w-full rounded-lg border bg-black"
                                     />
-                                    {videoProvider === 'YOUTUBE' && (
+                                )}
+                            </div>
+                        )}
+
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            {videoProvider === 'YOUTUBE' && (
+                                <div className="space-y-1.5 sm:col-span-2">
+                                    <Label htmlFor={`video-path-${lesson?.id ?? 'new'}`}>
+                                        Link hoặc Video ID YouTube <span className="text-destructive">*</span>
+                                    </Label>
+                                    <div className="flex items-center gap-2">
+                                        <Input
+                                            id={`video-path-${lesson?.id ?? 'new'}`}
+                                            value={videoPath}
+                                            onChange={(e) => handleVideoPathChange(e.target.value)}
+                                            placeholder="https://www.youtube.com/watch?v=... hoặc dQw4w9WgXcQ"
+                                            className="flex-1 font-mono text-xs"
+                                        />
                                         <Button
                                             type="button"
                                             variant="outline"
@@ -722,24 +842,27 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                                             )}
                                             Lấy thông tin
                                         </Button>
+                                    </div>
+                                    {isYoutubePlaylistOnlyUrl(videoPath) && (
+                                        <p className="text-destructive text-[11px]">
+                                            Đây là link Playlist (không có ID video đơn lẻ). Vui lòng mở 1 video cụ thể
+                                            và copy link dạng <span className="font-mono">youtube.com/watch?v=...</span>
+                                            .
+                                        </p>
+                                    )}
+                                    {youtubeIdPreview && (
+                                        <p className="text-muted-foreground text-[11px]">
+                                            YouTube ID nhận diện:{' '}
+                                            <span className="font-mono font-semibold">{youtubeIdPreview}</span>
+                                        </p>
+                                    )}
+                                    {youtubeWarning && (
+                                        <p className="text-[11px] text-amber-600 dark:text-amber-400">
+                                            {youtubeWarning}
+                                        </p>
                                     )}
                                 </div>
-                                {videoProvider === 'YOUTUBE' && isYoutubePlaylistOnlyUrl(videoPath) && (
-                                    <p className="text-destructive text-[11px]">
-                                        Đây là link Playlist (không có ID video đơn lẻ). Vui lòng mở 1 video cụ thể và
-                                        copy link dạng <span className="font-mono">youtube.com/watch?v=...</span>.
-                                    </p>
-                                )}
-                                {videoProvider === 'YOUTUBE' && youtubeIdPreview && (
-                                    <p className="text-muted-foreground text-[11px]">
-                                        YouTube ID nhận diện:{' '}
-                                        <span className="font-mono font-semibold">{youtubeIdPreview}</span>
-                                    </p>
-                                )}
-                                {youtubeWarning && (
-                                    <p className="text-[11px] text-amber-600 dark:text-amber-400">{youtubeWarning}</p>
-                                )}
-                            </div>
+                            )}
 
                             <div className="space-y-1.5">
                                 <Label htmlFor={`video-duration-${lesson?.id ?? 'new'}`}>
@@ -798,7 +921,7 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                                         </div>
                                     )}
 
-                                    {isUploadingThumb && (
+                                    {mutation.isPending && isSubmittingUploads && pendingThumbFile && (
                                         <div className="absolute inset-0 flex items-center justify-center bg-black/45">
                                             <Spinner className="size-5 text-white" />
                                         </div>
@@ -810,7 +933,7 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                                         type="button"
                                         variant="outline"
                                         size="sm"
-                                        disabled={isUploadingThumb}
+                                        disabled={mutation.isPending}
                                         onClick={() => thumbInputRef.current?.click()}
                                         className="gap-1.5"
                                     >
@@ -1069,7 +1192,7 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                                                     ),
                                                 )
                                             }
-                                            rows={isExpandedCanvas ? 10 : 5}
+                                            rows={7}
                                             placeholder="// Nhập mã nguồn khởi tạo..."
                                             className="font-mono text-xs"
                                         />
@@ -1189,27 +1312,42 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                         onChange={setContent}
                         placeholder="Soạn nội dung bài học bằng Markdown..."
                         imageUploadFolder="lessons"
-                        editorClassName={cn(
-                            'transition-all',
-                            isExpandedCanvas ? 'min-h-[360px] max-h-[560px]' : 'min-h-[180px] max-h-[320px]',
-                        )}
+                        editorClassName="min-h-[220px] max-h-[420px]"
                     />
                 </div>
             </div>
 
             {/* Footer actions */}
-            <div className="border-border mt-5 flex flex-wrap items-center justify-end gap-2 border-t pt-4">
-                <Button type="button" variant="outline" onClick={onCancel}>
-                    Hủy
-                </Button>
-                <Button type="submit" disabled={mutation.isPending || isUploadingThumb} className="gap-2">
-                    {mutation.isPending ? (
-                        <Spinner className="size-4" />
-                    ) : (
-                        <Save className="size-4" aria-hidden="true" />
-                    )}
-                    {mode === 'edit' ? 'Lưu thay đổi bài học' : 'Tạo bài học'}
-                </Button>
+            <div className="border-border mt-5 space-y-3 border-t pt-4">
+                {formError && (
+                    <div
+                        role="alert"
+                        className="border-destructive/30 bg-destructive/10 text-destructive flex items-center gap-2 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+                    >
+                        <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                        <span>{formError}</span>
+                    </div>
+                )}
+
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                    <Button type="button" variant="outline" disabled={mutation.isPending} onClick={onCancel}>
+                        Hủy
+                    </Button>
+                    <Button type="submit" disabled={mutation.isPending} className="gap-2">
+                        {mutation.isPending ? (
+                            <Spinner className="size-4" />
+                        ) : (
+                            <Save className="size-4" aria-hidden="true" />
+                        )}
+                        {mutation.isPending && isSubmittingUploads
+                            ? pendingVideoFile
+                                ? `Đang tải video (${videoUploadProgress}%)...`
+                                : 'Đang tải tệp lên S3...'
+                            : mode === 'edit'
+                              ? 'Lưu thay đổi bài học'
+                              : 'Tạo bài học'}
+                    </Button>
+                </div>
             </div>
         </form>
     )
