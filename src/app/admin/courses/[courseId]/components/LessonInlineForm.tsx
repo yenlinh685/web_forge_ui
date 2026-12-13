@@ -1,0 +1,1054 @@
+'use client'
+
+import React, { useMemo, useRef, useState } from 'react'
+import {
+    CheckCircle2,
+    Code2,
+    FileCode2,
+    FileText,
+    FlaskConical,
+    HelpCircle,
+    ImagePlus,
+    Maximize2,
+    Minimize2,
+    Plus,
+    Save,
+    Trash2,
+    Upload,
+    Video,
+    X,
+} from 'lucide-react'
+import { toast } from 'sonner'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import TiptapMarkdownEditor from '~/components/markdown-editor/TiptapMarkdownEditor'
+import { Button } from '~/components/ui/button'
+import { Checkbox } from '~/components/ui/checkbox'
+import { Input } from '~/components/ui/input'
+import { Label } from '~/components/ui/label'
+import { Spinner } from '~/components/ui/spinner'
+import { Textarea } from '~/components/ui/textarea'
+import formatDuration from '~/helper/formatDuration'
+import handleApiError from '~/helper/handleApiError'
+import { queryKeys } from '~/lib/queryKey'
+import { cn } from '~/lib/utils'
+import { AdminLessonItem } from '~/services/courseServices'
+import * as lessonService from '~/services/lessonService'
+import { uploadImageToS3 } from '~/services/s3Service'
+import { LessonType } from '~/types/lesson.type'
+
+interface LessonInlineFormProps {
+    mode: 'create' | 'edit'
+    courseId: string
+    chapterId: string
+    lesson?: AdminLessonItem | null
+    onCancel: () => void
+    onSaved?: (savedLesson: lessonService.AdminLessonDetailResponse) => void
+}
+
+interface QuestionOptionDraft {
+    key: string
+    option: string
+    is_correct: boolean
+    explanation: string
+}
+
+interface CodingFileDraft {
+    key: string
+    file_name: string
+    code: string
+    read_only: boolean
+}
+
+interface TestCaseDraft {
+    key: string
+    name: string
+    assertion: string
+}
+
+const LESSON_TYPE_OPTIONS: {
+    type: LessonType
+    label: string
+    hint: string
+    icon: typeof Video
+    badgeClass: string
+}[] = [
+    {
+        type: 'VIDEO',
+        label: 'Video bài giảng',
+        hint: 'YouTube hoặc link video',
+        icon: Video,
+        badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
+    },
+    {
+        type: 'DOCUMENT',
+        label: 'Tài liệu đọc',
+        hint: 'Bài viết Markdown',
+        icon: FileText,
+        badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
+    },
+    {
+        type: 'QUESTION',
+        label: 'Trắc nghiệm',
+        hint: 'Câu hỏi nhiều lựa chọn',
+        icon: HelpCircle,
+        badgeClass: 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
+    },
+    {
+        type: 'CODING',
+        label: 'Thực hành Code',
+        hint: 'Code editor & test case',
+        icon: Code2,
+        badgeClass: 'border-violet-500/30 bg-violet-500/10 text-violet-700 dark:text-violet-300',
+    },
+]
+
+const extractYoutubeId = (input: string): string => {
+    const trimmed = input.trim()
+    if (!trimmed) return ''
+
+    try {
+        if (/^https?:\/\//i.test(trimmed)) {
+            const url = new URL(trimmed)
+            if (url.hostname.includes('youtu.be')) {
+                return url.pathname.replace(/^\/+/, '').split('/')[0] || ''
+            }
+            const vParam = url.searchParams.get('v')
+            if (vParam) return vParam
+
+            const embedMatch = url.pathname.match(/\/(?:embed|shorts|live)\/([^/?#]+)/)
+            if (embedMatch?.[1]) return embedMatch[1]
+        }
+    } catch {
+        // fallback below
+    }
+
+    return trimmed
+}
+
+const makeKey = () => Math.random().toString(36).slice(2, 10)
+
+const createDefaultOptions = (): QuestionOptionDraft[] => [
+    { key: makeKey(), option: '', is_correct: true, explanation: '' },
+    { key: makeKey(), option: '', is_correct: false, explanation: '' },
+]
+
+const createDefaultCodingFiles = (): CodingFileDraft[] => [
+    {
+        key: makeKey(),
+        file_name: 'index.html',
+        code: '<h1>Xin chào H9N</h1>\n',
+        read_only: false,
+    },
+]
+
+const ASSERTION_SNIPPET = `() => {\n  const el = document.querySelector('h1');\n  assert.notEqual(el, null, 'Phải có thẻ h1');\n}`
+
+const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
+    mode,
+    courseId,
+    chapterId,
+    lesson,
+    onCancel,
+    onSaved,
+}) => {
+    const queryClient = useQueryClient()
+    const thumbInputRef = useRef<HTMLInputElement | null>(null)
+    const errorBoxRef = useRef<HTMLDivElement | null>(null)
+
+    const [isExpandedCanvas, setIsExpandedCanvas] = useState(false)
+    const [type, setType] = useState<LessonType>(lesson?.type ?? 'VIDEO')
+    const [title, setTitle] = useState(lesson?.title ?? '')
+    const [content, setContent] = useState(lesson?.content ?? '')
+
+    // Video state
+    const [videoProvider, setVideoProvider] = useState<'YOUTUBE' | 'UPLOAD'>(lesson?.video?.video_provider ?? 'YOUTUBE')
+    const [videoPath, setVideoPath] = useState(() => {
+        if (!lesson?.video) return ''
+        if (lesson.video.video_provider === 'YOUTUBE') {
+            return lesson.video.video_id || lesson.video.video_url || ''
+        }
+        return lesson.video.video_url || ''
+    })
+    const [duration, setDuration] = useState<string>(lesson?.video?.duration ? String(lesson.video.duration) : '300')
+    const [thumbUploadId, setThumbUploadId] = useState('')
+    const [thumbPreviewUrl, setThumbPreviewUrl] = useState(lesson?.video?.thumbnail_url ?? '')
+    const [thumbError, setThumbError] = useState(false)
+    const [isUploadingThumb, setIsUploadingThumb] = useState(false)
+
+    // Question state
+    const [options, setOptions] = useState<QuestionOptionDraft[]>(() => {
+        if (lesson?.answers && lesson.answers.length >= 2) {
+            return lesson.answers.map((ans) => ({
+                key: ans.id || makeKey(),
+                option: ans.option,
+                is_correct: Boolean(ans.is_correct),
+                explanation: ans.explanation ?? '',
+            }))
+        }
+        return createDefaultOptions()
+    })
+
+    // Coding state
+    const [codingHints, setCodingHints] = useState(lesson?.coding?.hints ?? '')
+    const [codingFiles, setCodingFiles] = useState<CodingFileDraft[]>(() => {
+        if (lesson?.coding?.files && lesson.coding.files.length > 0) {
+            return lesson.coding.files.map((file) => ({
+                key: file.id || makeKey(),
+                file_name: file.file_name,
+                code: file.code ?? '',
+                read_only: Boolean(file.read_only),
+            }))
+        }
+        return createDefaultCodingFiles()
+    })
+    const [testCases, setTestCases] = useState<TestCaseDraft[]>(() => {
+        if (lesson?.coding?.test_cases && lesson.coding.test_cases.length > 0) {
+            return lesson.coding.test_cases.map((tc) => ({
+                key: tc.id || makeKey(),
+                name: tc.name ?? '',
+                assertion: typeof tc.assertion === 'string' ? tc.assertion : JSON.stringify(tc.assertion),
+            }))
+        }
+        return []
+    })
+
+    const [formError, setFormError] = useState<string | null>(null)
+
+    const youtubeIdPreview = useMemo(() => {
+        if (videoProvider !== 'YOUTUBE') return ''
+        return extractYoutubeId(videoPath)
+    }, [videoProvider, videoPath])
+
+    const effectiveThumbPreview = useMemo(() => {
+        if (thumbPreviewUrl && !thumbError) return thumbPreviewUrl
+        if (videoProvider === 'YOUTUBE' && youtubeIdPreview) {
+            return `https://img.youtube.com/vi/${youtubeIdPreview}/hqdefault.jpg`
+        }
+        return ''
+    }, [thumbPreviewUrl, thumbError, videoProvider, youtubeIdPreview])
+
+    const handleSelectThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0]
+        if (!file) return
+
+        const localUrl = URL.createObjectURL(file)
+        setThumbPreviewUrl(localUrl)
+        setThumbError(false)
+        setIsUploadingThumb(true)
+        setFormError(null)
+
+        try {
+            const uploaded = await uploadImageToS3(file, 'lessons')
+            setThumbUploadId(uploaded.upload_id)
+            setThumbPreviewUrl(uploaded.url || localUrl)
+            toast.success('Đã tải ảnh thumbnail lên thành công!')
+        } catch (error) {
+            setThumbUploadId('')
+            setThumbPreviewUrl(lesson?.video?.thumbnail_url ?? '')
+            if (error instanceof Error && !('response' in error)) {
+                toast.error(error.message)
+            } else {
+                handleApiError(error)
+            }
+        } finally {
+            setIsUploadingThumb(false)
+            e.target.value = ''
+        }
+    }
+
+    const mutation = useMutation({
+        mutationFn: async (payload: lessonService.AdminLessonMutationPayload) => {
+            if (mode === 'edit' && lesson) {
+                return lessonService.updateLesson({ lessonId: lesson.id, payload })
+            }
+            return lessonService.createLesson({ courseId, chapterId, payload })
+        },
+        onSuccess: async (res) => {
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: queryKeys.courses.adminDetail(courseId) }),
+                queryClient.invalidateQueries({ queryKey: queryKeys.courses.all }),
+            ])
+            toast.success(mode === 'edit' ? 'Đã cập nhật bài học!' : 'Đã thêm bài học mới!')
+            onSaved?.(res.data)
+        },
+        onError: (error) => {
+            handleApiError(error)
+        },
+    })
+
+    const handleSubmit = (e: React.FormEvent) => {
+        e.preventDefault()
+        setFormError(null)
+
+        const trimmedTitle = title.trim()
+        const trimmedContent = content.trim()
+
+        if (!trimmedTitle) {
+            setFormError('Vui lòng nhập tiêu đề bài học.')
+            return
+        }
+
+        if (!trimmedContent) {
+            setFormError('Vui lòng nhập nội dung hoặc mô tả bài học.')
+            return
+        }
+
+        let payload: lessonService.AdminLessonMutationPayload
+
+        if (type === 'VIDEO') {
+            const trimmedPath = videoPath.trim()
+            if (!trimmedPath) {
+                setFormError('Vui lòng nhập URL hoặc ID video.')
+                return
+            }
+
+            const parsedDuration = Number(duration)
+            if (!Number.isFinite(parsedDuration) || parsedDuration < 0) {
+                setFormError('Thời lượng video phải là số giây lớn hơn hoặc bằng 0.')
+                return
+            }
+
+            if (videoProvider === 'UPLOAD' && !thumbUploadId && !lesson?.video?.thumbnail_url) {
+                setFormError('Vui lòng tải lên ảnh bìa cho video tự tải lên.')
+                return
+            }
+
+            payload = {
+                type: 'VIDEO',
+                title: trimmedTitle,
+                content: trimmedContent,
+                detail: {
+                    video_provider: videoProvider,
+                    video_path: trimmedPath,
+                    duration: Math.round(parsedDuration),
+                    ...(thumbUploadId ? { upload_id: thumbUploadId } : {}),
+                },
+            }
+        } else if (type === 'QUESTION') {
+            if (options.length < 2) {
+                setFormError('Câu hỏi trắc nghiệm phải có ít nhất 2 lựa chọn.')
+                return
+            }
+
+            const cleanedOptions = options.map((o) => ({
+                option: o.option.trim(),
+                is_correct: o.is_correct,
+                explanation: o.explanation.trim() || null,
+            }))
+
+            if (cleanedOptions.some((o) => !o.option)) {
+                setFormError('Vui lòng điền đầy đủ nội dung cho tất cả lựa chọn.')
+                return
+            }
+
+            if (cleanedOptions.filter((o) => o.is_correct).length !== 1) {
+                setFormError('Vui lòng chọn duy nhất 1 đáp án đúng.')
+                return
+            }
+
+            payload = {
+                type: 'QUESTION',
+                title: trimmedTitle,
+                content: trimmedContent,
+                detail: {
+                    options: cleanedOptions,
+                },
+            }
+        } else if (type === 'CODING') {
+            if (codingFiles.length < 1) {
+                setFormError('Bài học thực hành code phải có ít nhất 1 file.')
+                return
+            }
+
+            const cleanedFiles = codingFiles.map((f) => ({
+                file_name: f.file_name.trim(),
+                code: f.code,
+                read_only: f.read_only,
+            }))
+
+            if (cleanedFiles.some((f) => !f.file_name)) {
+                setFormError('Tên file code không được để trống.')
+                return
+            }
+
+            const cleanedTests = testCases
+                .filter((tc) => tc.name.trim() || tc.assertion.trim())
+                .map((tc) => ({
+                    name: tc.name.trim() || null,
+                    assertion: tc.assertion.trim(),
+                }))
+
+            if (cleanedTests.some((tc) => !tc.assertion)) {
+                setFormError('Vui lòng nhập mã assertion cho tất cả test case đã thêm.')
+                return
+            }
+
+            payload = {
+                type: 'CODING',
+                title: trimmedTitle,
+                content: trimmedContent,
+                detail: {
+                    hints: codingHints.trim() || null,
+                    files: cleanedFiles,
+                    ...(cleanedTests.length > 0 ? { test_cases: cleanedTests } : {}),
+                },
+            }
+        } else {
+            payload = {
+                type: 'DOCUMENT',
+                title: trimmedTitle,
+                content: trimmedContent,
+            }
+        }
+
+        mutation.mutate(payload)
+    }
+
+    const durationNumber = Number(duration)
+    const durationReadable =
+        Number.isFinite(durationNumber) && durationNumber > 0 ? formatDuration(durationNumber) : null
+
+    return (
+        <form
+            onSubmit={handleSubmit}
+            className={cn(
+                'border-chart-5/30 bg-card rounded-2xl border p-4 shadow-sm transition-all sm:p-5',
+                isExpandedCanvas && 'ring-chart-5/20 border-chart-5/50 ring-2',
+            )}
+        >
+            {/* Header thanh công cụ mở rộng */}
+            <div className="border-border mb-4 flex flex-wrap items-center justify-between gap-2 border-b pb-3">
+                <div className="flex items-center gap-2">
+                    <span className="bg-chart-5/15 text-chart-5 rounded-md px-2 py-0.5 text-xs font-semibold">
+                        {mode === 'create' ? 'Tạo bài học mới' : 'Chỉnh sửa bài học'}
+                    </span>
+                    <span className="text-muted-foreground text-xs">
+                        Nhập thông tin trực tiếp ngay trên cây chương trình
+                    </span>
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                    <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setIsExpandedCanvas((prev) => !prev)}
+                        className="h-8 gap-1.5 text-xs"
+                    >
+                        {isExpandedCanvas ? (
+                            <>
+                                <Minimize2 className="size-3.5" aria-hidden="true" />
+                                Thu gọn khung soạn
+                            </>
+                        ) : (
+                            <>
+                                <Maximize2 className="size-3.5" aria-hidden="true" />
+                                Mở rộng khung soạn
+                            </>
+                        )}
+                    </Button>
+                    <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={onCancel}
+                        aria-label="Đóng khung soạn bài học"
+                    >
+                        <X className="size-4" aria-hidden="true" />
+                    </Button>
+                </div>
+            </div>
+
+            {formError && (
+                <div
+                    ref={errorBoxRef}
+                    role="alert"
+                    className="border-destructive/30 bg-destructive/10 text-destructive mb-4 rounded-xl border px-3.5 py-2.5 text-xs font-medium"
+                >
+                    {formError}
+                </div>
+            )}
+
+            <div className="space-y-5">
+                {/* Chọn loại bài học */}
+                <div className="space-y-2">
+                    <Label>
+                        Loại bài học <span className="text-destructive">*</span>
+                    </Label>
+                    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                        {LESSON_TYPE_OPTIONS.map((item) => {
+                            const Icon = item.icon
+                            const isSelected = type === item.type
+                            return (
+                                <button
+                                    key={item.type}
+                                    type="button"
+                                    onClick={() => {
+                                        setType(item.type)
+                                        setFormError(null)
+                                    }}
+                                    className={cn(
+                                        'flex cursor-pointer items-center gap-2.5 rounded-xl border p-2.5 text-left transition-all',
+                                        isSelected
+                                            ? 'border-chart-5 bg-chart-5/8 ring-chart-5/20 ring-2'
+                                            : 'border-border bg-background hover:bg-muted/50',
+                                    )}
+                                >
+                                    <span
+                                        className={cn(
+                                            'flex size-8 shrink-0 items-center justify-center rounded-lg border',
+                                            item.badgeClass,
+                                        )}
+                                    >
+                                        <Icon className="size-4" aria-hidden="true" />
+                                    </span>
+                                    <div className="min-w-0">
+                                        <p className="text-foreground truncate text-xs font-bold">{item.label}</p>
+                                        <p className="text-muted-foreground truncate text-[11px]">{item.hint}</p>
+                                    </div>
+                                </button>
+                            )
+                        })}
+                    </div>
+                </div>
+
+                {/* Tiêu đề bài học */}
+                <div className="space-y-1.5">
+                    <Label htmlFor={`lesson-title-${lesson?.id ?? 'new'}`}>
+                        Tiêu đề bài học <span className="text-destructive">*</span>
+                    </Label>
+                    <Input
+                        id={`lesson-title-${lesson?.id ?? 'new'}`}
+                        value={title}
+                        onChange={(e) => setTitle(e.target.value)}
+                        placeholder="VD: Giới thiệu Component và Props trong React"
+                    />
+                </div>
+
+                {/* Chi tiết theo loại bài học */}
+                {type === 'VIDEO' && (
+                    <div className="border-border bg-muted/20 space-y-4 rounded-xl border p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-foreground text-xs font-bold uppercase">Cấu hình Video bài giảng</p>
+                            <div className="flex items-center gap-1.5">
+                                {(['YOUTUBE', 'UPLOAD'] as const).map((provider) => (
+                                    <button
+                                        key={provider}
+                                        type="button"
+                                        onClick={() => setVideoProvider(provider)}
+                                        className={cn(
+                                            'cursor-pointer rounded-lg border px-2.5 py-1 text-xs font-medium transition-colors',
+                                            videoProvider === provider
+                                                ? 'border-chart-5 bg-chart-5 text-white'
+                                                : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                                        )}
+                                    >
+                                        {provider === 'YOUTUBE' ? 'YouTube URL / ID' : 'Link Upload S3'}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="grid gap-4 sm:grid-cols-3">
+                            <div className="space-y-1.5 sm:col-span-2">
+                                <Label htmlFor={`video-path-${lesson?.id ?? 'new'}`}>
+                                    {videoProvider === 'YOUTUBE'
+                                        ? 'Link hoặc Video ID YouTube'
+                                        : 'Đường dẫn / Object Key video'}{' '}
+                                    <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id={`video-path-${lesson?.id ?? 'new'}`}
+                                    value={videoPath}
+                                    onChange={(e) => setVideoPath(e.target.value)}
+                                    placeholder={
+                                        videoProvider === 'YOUTUBE'
+                                            ? 'https://www.youtube.com/watch?v=... hoặc dQw4w9WgXcQ'
+                                            : 'lessons/video-intro.mp4'
+                                    }
+                                    className="font-mono text-xs"
+                                />
+                                {videoProvider === 'YOUTUBE' && youtubeIdPreview && (
+                                    <p className="text-muted-foreground text-[11px]">
+                                        YouTube ID nhận diện:{' '}
+                                        <span className="font-mono font-semibold">{youtubeIdPreview}</span>
+                                    </p>
+                                )}
+                            </div>
+
+                            <div className="space-y-1.5">
+                                <Label htmlFor={`video-duration-${lesson?.id ?? 'new'}`}>
+                                    Thời lượng (giây) <span className="text-destructive">*</span>
+                                </Label>
+                                <Input
+                                    id={`video-duration-${lesson?.id ?? 'new'}`}
+                                    type="number"
+                                    min={0}
+                                    value={duration}
+                                    onChange={(e) => setDuration(e.target.value)}
+                                    placeholder="300"
+                                    className="font-mono text-xs"
+                                />
+                                {durationReadable && (
+                                    <p className="text-muted-foreground text-[11px]">Hiển thị: {durationReadable}</p>
+                                )}
+                            </div>
+                        </div>
+
+                        {/* Thumbnail video */}
+                        <div className="space-y-2">
+                            <Label>
+                                Ảnh thumbnail video{' '}
+                                {videoProvider === 'UPLOAD' && !lesson?.video?.thumbnail_url ? (
+                                    <span className="text-destructive">*</span>
+                                ) : (
+                                    <span className="text-muted-foreground font-normal">
+                                        (Tùy chọn, YouTube tự lấy ảnh mặc định)
+                                    </span>
+                                )}
+                            </Label>
+
+                            <input
+                                ref={thumbInputRef}
+                                type="file"
+                                accept="image/jpeg,image/png,image/webp,image/gif"
+                                onChange={handleSelectThumbnail}
+                                className="hidden"
+                            />
+
+                            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+                                <div className="bg-muted border-border relative aspect-video w-full shrink-0 overflow-hidden rounded-lg border sm:w-40">
+                                    {effectiveThumbPreview ? (
+                                        // eslint-disable-next-line @next/next/no-img-element
+                                        <img
+                                            src={effectiveThumbPreview}
+                                            alt="Thumbnail bài học"
+                                            onError={() => setThumbError(true)}
+                                            className="size-full object-cover"
+                                        />
+                                    ) : (
+                                        <div className="text-muted-foreground flex size-full flex-col items-center justify-center gap-1 text-[11px]">
+                                            <ImagePlus className="size-5" aria-hidden="true" />
+                                            <span>Chưa có ảnh</span>
+                                        </div>
+                                    )}
+
+                                    {isUploadingThumb && (
+                                        <div className="absolute inset-0 flex items-center justify-center bg-black/45">
+                                            <Spinner className="size-5 text-white" />
+                                        </div>
+                                    )}
+                                </div>
+
+                                <div className="space-y-1.5">
+                                    <Button
+                                        type="button"
+                                        variant="outline"
+                                        size="sm"
+                                        disabled={isUploadingThumb}
+                                        onClick={() => thumbInputRef.current?.click()}
+                                        className="gap-1.5"
+                                    >
+                                        <Upload className="size-3.5" aria-hidden="true" />
+                                        {effectiveThumbPreview ? 'Đổi ảnh thumbnail' : 'Tải ảnh thumbnail'}
+                                    </Button>
+                                    <p className="text-muted-foreground text-[11px]">
+                                        Hỗ trợ JPG, PNG, WEBP, GIF tối đa 5MB.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                )}
+
+                {type === 'QUESTION' && (
+                    <div className="border-border bg-muted/20 space-y-3 rounded-xl border p-4">
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                            <div>
+                                <p className="text-foreground text-xs font-bold uppercase">
+                                    Danh sách lựa chọn <span className="text-destructive">*</span>
+                                </p>
+                                <p className="text-muted-foreground text-[11px]">
+                                    Tối thiểu 2 lựa chọn và đánh dấu đúng 1 đáp án chính xác.
+                                </p>
+                            </div>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() =>
+                                    setOptions((prev) => [
+                                        ...prev,
+                                        { key: makeKey(), option: '', is_correct: false, explanation: '' },
+                                    ])
+                                }
+                                className="h-8 gap-1 text-xs"
+                            >
+                                <Plus className="size-3.5" aria-hidden="true" />
+                                Thêm đáp án
+                            </Button>
+                        </div>
+
+                        <div className="space-y-3">
+                            {options.map((opt, idx) => (
+                                <div
+                                    key={opt.key}
+                                    className={cn(
+                                        'bg-card rounded-xl border p-3 transition-colors',
+                                        opt.is_correct ? 'border-emerald-500/50 bg-emerald-500/5' : 'border-border',
+                                    )}
+                                >
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                setOptions((prev) =>
+                                                    prev.map((item) => ({
+                                                        ...item,
+                                                        is_correct: item.key === opt.key,
+                                                    })),
+                                                )
+                                            }
+                                            className={cn(
+                                                'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold transition-colors',
+                                                opt.is_correct
+                                                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                                    : 'border-border bg-background text-muted-foreground hover:text-foreground',
+                                            )}
+                                        >
+                                            <CheckCircle2 className="size-3.5" aria-hidden="true" />
+                                            {opt.is_correct
+                                                ? `Đáp án ${idx + 1} (Đúng)`
+                                                : `Đặt đáp án ${idx + 1} là đúng`}
+                                        </button>
+
+                                        {options.length > 2 && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="icon-sm"
+                                                onClick={() =>
+                                                    setOptions((prev) => {
+                                                        const next = prev.filter((item) => item.key !== opt.key)
+                                                        if (!next.some((item) => item.is_correct) && next[0]) {
+                                                            next[0] = { ...next[0], is_correct: true }
+                                                        }
+                                                        return next
+                                                    })
+                                                }
+                                                aria-label={`Xóa lựa chọn ${idx + 1}`}
+                                            >
+                                                <Trash2 className="text-destructive size-3.5" aria-hidden="true" />
+                                            </Button>
+                                        )}
+                                    </div>
+
+                                    <div className="mt-2.5 grid gap-2.5 sm:grid-cols-2">
+                                        <div className="space-y-1">
+                                            <Label htmlFor={`opt-text-${opt.key}`} className="text-xs">
+                                                Nội dung lựa chọn <span className="text-destructive">*</span>
+                                            </Label>
+                                            <Input
+                                                id={`opt-text-${opt.key}`}
+                                                value={opt.option}
+                                                onChange={(e) =>
+                                                    setOptions((prev) =>
+                                                        prev.map((item) =>
+                                                            item.key === opt.key
+                                                                ? { ...item, option: e.target.value }
+                                                                : item,
+                                                        ),
+                                                    )
+                                                }
+                                                placeholder={`Nhập lựa chọn ${idx + 1}...`}
+                                            />
+                                        </div>
+
+                                        <div className="space-y-1">
+                                            <Label htmlFor={`opt-exp-${opt.key}`} className="text-xs">
+                                                Giải thích khi chọn đáp án này
+                                            </Label>
+                                            <Input
+                                                id={`opt-exp-${opt.key}`}
+                                                value={opt.explanation}
+                                                onChange={(e) =>
+                                                    setOptions((prev) =>
+                                                        prev.map((item) =>
+                                                            item.key === opt.key
+                                                                ? { ...item, explanation: e.target.value }
+                                                                : item,
+                                                        ),
+                                                    )
+                                                }
+                                                placeholder="Tùy chọn: Giải thích vì sao đúng/sai..."
+                                            />
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                )}
+
+                {type === 'CODING' && (
+                    <div className="border-border bg-muted/20 space-y-5 rounded-xl border p-4">
+                        {/* Hints */}
+                        <div className="space-y-1.5">
+                            <Label htmlFor={`coding-hints-${lesson?.id ?? 'new'}`}>Gợi ý bài tập (Hints)</Label>
+                            <Input
+                                id={`coding-hints-${lesson?.id ?? 'new'}`}
+                                value={codingHints}
+                                onChange={(e) => setCodingHints(e.target.value)}
+                                placeholder="VD: Sử dụng thẻ <h1> và thuộc tính color trong CSS..."
+                            />
+                        </div>
+
+                        {/* Coding Files */}
+                        <div className="space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="text-foreground flex items-center gap-1.5 text-xs font-bold uppercase">
+                                    <FileCode2 className="size-4" aria-hidden="true" />
+                                    Tệp code khởi tạo <span className="text-destructive">*</span>
+                                </p>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        setCodingFiles((prev) => [
+                                            ...prev,
+                                            { key: makeKey(), file_name: 'style.css', code: '', read_only: false },
+                                        ])
+                                    }
+                                    className="h-8 gap-1 text-xs"
+                                >
+                                    <Plus className="size-3.5" aria-hidden="true" />
+                                    Thêm file code
+                                </Button>
+                            </div>
+
+                            <div className="space-y-3">
+                                {codingFiles.map((file, idx) => (
+                                    <div
+                                        key={file.key}
+                                        className="border-border bg-card space-y-2.5 rounded-xl border p-3"
+                                    >
+                                        <div className="flex flex-wrap items-center justify-between gap-3">
+                                            <div className="flex min-w-[200px] flex-1 items-center gap-2">
+                                                <Label htmlFor={`file-name-${file.key}`} className="shrink-0 text-xs">
+                                                    Tên file <span className="text-destructive">*</span>
+                                                </Label>
+                                                <Input
+                                                    id={`file-name-${file.key}`}
+                                                    value={file.file_name}
+                                                    onChange={(e) =>
+                                                        setCodingFiles((prev) =>
+                                                            prev.map((item) =>
+                                                                item.key === file.key
+                                                                    ? { ...item, file_name: e.target.value }
+                                                                    : item,
+                                                            ),
+                                                        )
+                                                    }
+                                                    placeholder="index.html"
+                                                    className="h-8 max-w-xs font-mono text-xs"
+                                                />
+                                            </div>
+
+                                            <div className="flex items-center gap-3">
+                                                <label className="flex cursor-pointer items-center gap-1.5 text-xs">
+                                                    <Checkbox
+                                                        checked={file.read_only}
+                                                        onCheckedChange={(checked) =>
+                                                            setCodingFiles((prev) =>
+                                                                prev.map((item) =>
+                                                                    item.key === file.key
+                                                                        ? { ...item, read_only: Boolean(checked) }
+                                                                        : item,
+                                                                ),
+                                                            )
+                                                        }
+                                                    />
+                                                    <span>Chỉ đọc</span>
+                                                </label>
+
+                                                {codingFiles.length > 1 && (
+                                                    <Button
+                                                        type="button"
+                                                        variant="ghost"
+                                                        size="icon-sm"
+                                                        onClick={() =>
+                                                            setCodingFiles((prev) =>
+                                                                prev.filter((item) => item.key !== file.key),
+                                                            )
+                                                        }
+                                                        aria-label={`Xóa file ${idx + 1}`}
+                                                    >
+                                                        <Trash2
+                                                            className="text-destructive size-3.5"
+                                                            aria-hidden="true"
+                                                        />
+                                                    </Button>
+                                                )}
+                                            </div>
+                                        </div>
+
+                                        <Textarea
+                                            value={file.code}
+                                            onChange={(e) =>
+                                                setCodingFiles((prev) =>
+                                                    prev.map((item) =>
+                                                        item.key === file.key
+                                                            ? { ...item, code: e.target.value }
+                                                            : item,
+                                                    ),
+                                                )
+                                            }
+                                            rows={isExpandedCanvas ? 10 : 5}
+                                            placeholder="// Nhập mã nguồn khởi tạo..."
+                                            className="font-mono text-xs"
+                                        />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        {/* Test Cases */}
+                        <div className="space-y-3">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <p className="text-foreground flex items-center gap-1.5 text-xs font-bold uppercase">
+                                        <FlaskConical className="size-4" aria-hidden="true" />
+                                        Test Cases kiểm tra (Tùy chọn)
+                                    </p>
+                                    <p className="text-muted-foreground text-[11px]">
+                                        Hàm arrow JS chạy trong iframe với helper{' '}
+                                        <code className="font-mono">assert.equal</code> /{' '}
+                                        <code className="font-mono">assert.notEqual</code>.
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() =>
+                                        setTestCases((prev) => [
+                                            ...prev,
+                                            {
+                                                key: makeKey(),
+                                                name: `Kiểm tra điều kiện ${prev.length + 1}`,
+                                                assertion: ASSERTION_SNIPPET,
+                                            },
+                                        ])
+                                    }
+                                    className="h-8 gap-1 text-xs"
+                                >
+                                    <Plus className="size-3.5" aria-hidden="true" />
+                                    Thêm test case
+                                </Button>
+                            </div>
+
+                            {testCases.length > 0 && (
+                                <div className="space-y-2.5">
+                                    {testCases.map((tc, idx) => (
+                                        <div
+                                            key={tc.key}
+                                            className="border-border bg-card space-y-2 rounded-xl border p-3"
+                                        >
+                                            <div className="flex items-center justify-between gap-2">
+                                                <Input
+                                                    value={tc.name}
+                                                    onChange={(e) =>
+                                                        setTestCases((prev) =>
+                                                            prev.map((item) =>
+                                                                item.key === tc.key
+                                                                    ? { ...item, name: e.target.value }
+                                                                    : item,
+                                                            ),
+                                                        )
+                                                    }
+                                                    placeholder={`Tên test case ${idx + 1}`}
+                                                    className="h-8 text-xs"
+                                                />
+                                                <Button
+                                                    type="button"
+                                                    variant="ghost"
+                                                    size="icon-sm"
+                                                    onClick={() =>
+                                                        setTestCases((prev) =>
+                                                            prev.filter((item) => item.key !== tc.key),
+                                                        )
+                                                    }
+                                                    aria-label={`Xóa test case ${idx + 1}`}
+                                                >
+                                                    <Trash2 className="text-destructive size-3.5" aria-hidden="true" />
+                                                </Button>
+                                            </div>
+                                            <Textarea
+                                                value={tc.assertion}
+                                                onChange={(e) =>
+                                                    setTestCases((prev) =>
+                                                        prev.map((item) =>
+                                                            item.key === tc.key
+                                                                ? { ...item, assertion: e.target.value }
+                                                                : item,
+                                                        ),
+                                                    )
+                                                }
+                                                rows={3}
+                                                placeholder={ASSERTION_SNIPPET}
+                                                className="font-mono text-xs"
+                                            />
+                                        </div>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                )}
+
+                {/* Nội dung Markdown */}
+                <div className="space-y-1.5">
+                    <Label>
+                        {type === 'DOCUMENT'
+                            ? 'Nội dung tài liệu'
+                            : type === 'QUESTION'
+                              ? 'Nội dung câu hỏi'
+                              : type === 'CODING'
+                                ? 'Đề bài & Hướng dẫn thực hành'
+                                : 'Mô tả / Tài liệu đính kèm video'}{' '}
+                        <span className="text-destructive">*</span>
+                    </Label>
+                    <TiptapMarkdownEditor
+                        value={content}
+                        onChange={setContent}
+                        placeholder="Soạn nội dung bài học bằng Markdown..."
+                        imageUploadFolder="lessons"
+                        editorClassName={cn(
+                            'transition-all',
+                            isExpandedCanvas ? 'min-h-[360px] max-h-[560px]' : 'min-h-[180px] max-h-[320px]',
+                        )}
+                    />
+                </div>
+            </div>
+
+            {/* Footer actions */}
+            <div className="border-border mt-5 flex flex-wrap items-center justify-end gap-2 border-t pt-4">
+                <Button type="button" variant="outline" onClick={onCancel}>
+                    Hủy
+                </Button>
+                <Button type="submit" disabled={mutation.isPending || isUploadingThumb} className="gap-2">
+                    {mutation.isPending ? (
+                        <Spinner className="size-4" />
+                    ) : (
+                        <Save className="size-4" aria-hidden="true" />
+                    )}
+                    {mode === 'edit' ? 'Lưu thay đổi bài học' : 'Tạo bài học'}
+                </Button>
+            </div>
+        </form>
+    )
+}
+
+export default LessonInlineForm
