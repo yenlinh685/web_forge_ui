@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useMemo, useRef, useState } from 'react'
+import React, { useEffect, useMemo, useRef, useState } from 'react'
 import {
     CheckCircle2,
     Code2,
@@ -13,6 +13,7 @@ import {
     Minimize2,
     Plus,
     Save,
+    Sparkles,
     Trash2,
     Upload,
     Video,
@@ -103,6 +104,19 @@ const LESSON_TYPE_OPTIONS: {
     },
 ]
 
+const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/
+
+const isYoutubePlaylistOnlyUrl = (input: string): boolean => {
+    try {
+        const url = new URL(input.trim())
+        if (!url.hostname.includes('youtube.com') && !url.hostname.includes('youtu.be')) return false
+        const hasV = Boolean(url.searchParams.get('v'))
+        return !hasV && (url.pathname.startsWith('/playlist') || url.searchParams.has('list'))
+    } catch {
+        return false
+    }
+}
+
 const extractYoutubeId = (input: string): string => {
     const trimmed = input.trim()
     if (!trimmed) return ''
@@ -111,19 +125,23 @@ const extractYoutubeId = (input: string): string => {
         if (/^https?:\/\//i.test(trimmed)) {
             const url = new URL(trimmed)
             if (url.hostname.includes('youtu.be')) {
-                return url.pathname.replace(/^\/+/, '').split('/')[0] || ''
+                const candidate = url.pathname.replace(/^\/+/, '').split('/')[0] || ''
+                return YOUTUBE_ID_REGEX.test(candidate) ? candidate : ''
             }
-            const vParam = url.searchParams.get('v')
-            if (vParam) return vParam
+            if (url.hostname.includes('youtube.com') || url.hostname.includes('youtube-nocookie.com')) {
+                const vParam = url.searchParams.get('v')
+                if (vParam && YOUTUBE_ID_REGEX.test(vParam)) return vParam
 
-            const embedMatch = url.pathname.match(/\/(?:embed|shorts|live)\/([^/?#]+)/)
-            if (embedMatch?.[1]) return embedMatch[1]
+                const embedMatch = url.pathname.match(/\/(?:embed|shorts|live|v)\/([^/?#]+)/)
+                if (embedMatch?.[1] && YOUTUBE_ID_REGEX.test(embedMatch[1])) return embedMatch[1]
+            }
+            return ''
         }
     } catch {
-        // fallback below
+        return ''
     }
 
-    return trimmed
+    return YOUTUBE_ID_REGEX.test(trimmed) ? trimmed : ''
 }
 
 const makeKey = () => Math.random().toString(36).slice(2, 10)
@@ -155,6 +173,11 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
     const queryClient = useQueryClient()
     const thumbInputRef = useRef<HTMLInputElement | null>(null)
     const errorBoxRef = useRef<HTMLDivElement | null>(null)
+    const ytDebounceRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+    const lastFetchedYtIdRef = useRef<string>(
+        lesson?.video?.video_provider === 'YOUTUBE' ? (lesson.video.video_id ?? '') : '',
+    )
+    const lastAutoTitleRef = useRef<string>('')
 
     const [isExpandedCanvas, setIsExpandedCanvas] = useState(false)
     const [type, setType] = useState<LessonType>(lesson?.type ?? 'VIDEO')
@@ -172,9 +195,13 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
     })
     const [duration, setDuration] = useState<string>(lesson?.video?.duration ? String(lesson.video.duration) : '300')
     const [thumbUploadId, setThumbUploadId] = useState('')
+    const [youtubeThumbUrl, setYoutubeThumbUrl] = useState<string>('')
     const [thumbPreviewUrl, setThumbPreviewUrl] = useState(lesson?.video?.thumbnail_url ?? '')
     const [thumbError, setThumbError] = useState(false)
     const [isUploadingThumb, setIsUploadingThumb] = useState(false)
+    const [isFetchingYoutube, setIsFetchingYoutube] = useState(false)
+    const [youtubeWarning, setYoutubeWarning] = useState<string | null>(null)
+    const [suggestedYoutubeTitle, setSuggestedYoutubeTitle] = useState<string | null>(null)
 
     // Question state
     const [options, setOptions] = useState<QuestionOptionDraft[]>(() => {
@@ -227,6 +254,88 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
         }
         return ''
     }, [thumbPreviewUrl, thumbError, videoProvider, youtubeIdPreview])
+
+    useEffect(() => {
+        return () => {
+            if (ytDebounceRef.current) {
+                clearTimeout(ytDebounceRef.current)
+            }
+        }
+    }, [])
+
+    const fetchYoutubeInfo = async (
+        rawInput: string,
+        { showSuccessToast = true }: { showSuccessToast?: boolean } = {},
+    ) => {
+        const trimmed = rawInput.trim()
+        if (!trimmed) return
+
+        setIsFetchingYoutube(true)
+        setYoutubeWarning(null)
+        setSuggestedYoutubeTitle(null)
+
+        try {
+            const res = await lessonService.getYoutubeMetadata(trimmed)
+            const meta = res.data
+            lastFetchedYtIdRef.current = meta.video_id
+
+            if (meta.title) {
+                const currentTitle = title.trim()
+                if (!currentTitle || currentTitle === lastAutoTitleRef.current) {
+                    setTitle(meta.title)
+                    lastAutoTitleRef.current = meta.title
+                } else if (currentTitle !== meta.title) {
+                    setSuggestedYoutubeTitle(meta.title)
+                }
+            }
+
+            if (meta.duration !== null) {
+                setDuration(String(meta.duration))
+            }
+
+            if (meta.thumbnail_url && !thumbUploadId) {
+                setYoutubeThumbUrl(meta.thumbnail_url)
+                setThumbPreviewUrl(meta.thumbnail_url)
+                setThumbError(false)
+            }
+
+            if (meta.warning) {
+                setYoutubeWarning(meta.warning)
+            }
+
+            if (showSuccessToast) {
+                toast.success(
+                    meta.duration !== null
+                        ? 'Đã tự động điền thông tin từ YouTube!'
+                        : 'Đã lấy tiêu đề và thumbnail từ YouTube!',
+                )
+            }
+        } catch (error) {
+            if (showSuccessToast) {
+                handleApiError(error)
+            }
+        } finally {
+            setIsFetchingYoutube(false)
+        }
+    }
+
+    const handleVideoPathChange = (value: string) => {
+        setVideoPath(value)
+        setYoutubeWarning(null)
+
+        if (videoProvider !== 'YOUTUBE') return
+
+        if (ytDebounceRef.current) {
+            clearTimeout(ytDebounceRef.current)
+        }
+
+        const extractedId = extractYoutubeId(value)
+        if (/^[a-zA-Z0-9_-]{11}$/.test(extractedId) && extractedId !== lastFetchedYtIdRef.current) {
+            ytDebounceRef.current = setTimeout(() => {
+                void fetchYoutubeInfo(value, { showSuccessToast: true })
+            }, 500)
+        }
+    }
 
     const handleSelectThumbnail = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
@@ -322,7 +431,11 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                     video_provider: videoProvider,
                     video_path: trimmedPath,
                     duration: Math.round(parsedDuration),
-                    ...(thumbUploadId ? { upload_id: thumbUploadId } : {}),
+                    ...(thumbUploadId
+                        ? { upload_id: thumbUploadId }
+                        : videoProvider === 'YOUTUBE' && youtubeThumbUrl
+                          ? { thumbnail_url: youtubeThumbUrl }
+                          : {}),
                 },
             }
         } else if (type === 'QUESTION') {
@@ -521,9 +634,32 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                     <Input
                         id={`lesson-title-${lesson?.id ?? 'new'}`}
                         value={title}
-                        onChange={(e) => setTitle(e.target.value)}
+                        onChange={(e) => {
+                            setTitle(e.target.value)
+                            setSuggestedYoutubeTitle(null)
+                        }}
                         placeholder="VD: Giới thiệu Component và Props trong React"
                     />
+                    {suggestedYoutubeTitle && (
+                        <div className="bg-chart-5/10 border-chart-5/25 flex flex-wrap items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-xs">
+                            <span className="text-foreground truncate">
+                                Tiêu đề trên YouTube: <strong>{suggestedYoutubeTitle}</strong>
+                            </span>
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                className="h-6 px-2 text-[11px]"
+                                onClick={() => {
+                                    setTitle(suggestedYoutubeTitle)
+                                    lastAutoTitleRef.current = suggestedYoutubeTitle
+                                    setSuggestedYoutubeTitle(null)
+                                }}
+                            >
+                                Áp dụng tiêu đề này
+                            </Button>
+                        </div>
+                    )}
                 </div>
 
                 {/* Chi tiết theo loại bài học */}
@@ -558,22 +694,50 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                                         : 'Đường dẫn / Object Key video'}{' '}
                                     <span className="text-destructive">*</span>
                                 </Label>
-                                <Input
-                                    id={`video-path-${lesson?.id ?? 'new'}`}
-                                    value={videoPath}
-                                    onChange={(e) => setVideoPath(e.target.value)}
-                                    placeholder={
-                                        videoProvider === 'YOUTUBE'
-                                            ? 'https://www.youtube.com/watch?v=... hoặc dQw4w9WgXcQ'
-                                            : 'lessons/video-intro.mp4'
-                                    }
-                                    className="font-mono text-xs"
-                                />
+                                <div className="flex items-center gap-2">
+                                    <Input
+                                        id={`video-path-${lesson?.id ?? 'new'}`}
+                                        value={videoPath}
+                                        onChange={(e) => handleVideoPathChange(e.target.value)}
+                                        placeholder={
+                                            videoProvider === 'YOUTUBE'
+                                                ? 'https://www.youtube.com/watch?v=... hoặc dQw4w9WgXcQ'
+                                                : 'lessons/video-intro.mp4'
+                                        }
+                                        className="flex-1 font-mono text-xs"
+                                    />
+                                    {videoProvider === 'YOUTUBE' && (
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={!videoPath.trim() || isFetchingYoutube}
+                                            onClick={() => void fetchYoutubeInfo(videoPath, { showSuccessToast: true })}
+                                            className="h-9 shrink-0 gap-1.5 text-xs"
+                                        >
+                                            {isFetchingYoutube ? (
+                                                <Spinner className="size-3.5" />
+                                            ) : (
+                                                <Sparkles className="size-3.5" aria-hidden="true" />
+                                            )}
+                                            Lấy thông tin
+                                        </Button>
+                                    )}
+                                </div>
+                                {videoProvider === 'YOUTUBE' && isYoutubePlaylistOnlyUrl(videoPath) && (
+                                    <p className="text-destructive text-[11px]">
+                                        Đây là link Playlist (không có ID video đơn lẻ). Vui lòng mở 1 video cụ thể và
+                                        copy link dạng <span className="font-mono">youtube.com/watch?v=...</span>.
+                                    </p>
+                                )}
                                 {videoProvider === 'YOUTUBE' && youtubeIdPreview && (
                                     <p className="text-muted-foreground text-[11px]">
                                         YouTube ID nhận diện:{' '}
                                         <span className="font-mono font-semibold">{youtubeIdPreview}</span>
                                     </p>
+                                )}
+                                {youtubeWarning && (
+                                    <p className="text-[11px] text-amber-600 dark:text-amber-400">{youtubeWarning}</p>
                                 )}
                             </div>
 
