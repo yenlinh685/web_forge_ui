@@ -559,7 +559,7 @@ const CourseCurriculumTree: React.FC<CourseCurriculumTreeProps> = ({ course }) =
                                                 </Button>
                                             </div>
                                         ) : (
-                                            <div className="border-border relative ml-2.5 space-y-2.5 border-l-2 pl-5 sm:ml-4 sm:pl-6">
+                                            <div className="space-y-2.5 pl-4 sm:pl-6">
                                                 {lessons.map((lesson, lessonIndex) => {
                                                     const meta = LESSON_TYPE_META[lesson.type]
                                                     const TypeIcon = meta.icon
@@ -567,22 +567,7 @@ const CourseCurriculumTree: React.FC<CourseCurriculumTreeProps> = ({ course }) =
                                                     const summary = getLessonQuickSummary(lesson)
 
                                                     return (
-                                                        <div key={lesson.id} className="relative">
-                                                            {/* Horizontal tree connector */}
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className="bg-border absolute top-5 -left-5 h-0.5 w-5 sm:-left-6 sm:w-6"
-                                                            />
-                                                            <span
-                                                                aria-hidden="true"
-                                                                className={cn(
-                                                                    'absolute top-[17px] -left-[25px] size-2 rounded-full border-2 sm:-left-[29px]',
-                                                                    isLessonExpanded
-                                                                        ? 'border-chart-5 bg-chart-5'
-                                                                        : 'border-border bg-card',
-                                                                )}
-                                                            />
-
+                                                        <div key={lesson.id}>
                                                             <div
                                                                 className={cn(
                                                                     'bg-card border-border rounded-xl border transition-all',
@@ -750,15 +735,7 @@ const CourseCurriculumTree: React.FC<CourseCurriculumTreeProps> = ({ course }) =
 
                                                 {/* Inline Create Lesson Node inside Tree */}
                                                 {isCreatingLessonHere ? (
-                                                    <div className="relative pt-1">
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="bg-chart-5/60 absolute top-7 -left-5 h-0.5 w-5 sm:-left-6 sm:w-6"
-                                                        />
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="border-chart-5 bg-chart-5 absolute top-[23px] -left-[25px] size-2.5 rounded-full border-2 sm:-left-[29px]"
-                                                        />
+                                                    <div className="pt-1">
                                                         <LessonInlineForm
                                                             key={`create-${chapter.id}`}
                                                             mode="create"
@@ -776,11 +753,7 @@ const CourseCurriculumTree: React.FC<CourseCurriculumTreeProps> = ({ course }) =
                                                         />
                                                     </div>
                                                 ) : (
-                                                    <div className="relative pt-1">
-                                                        <span
-                                                            aria-hidden="true"
-                                                            className="bg-border absolute top-5 -left-5 h-0.5 w-5 sm:-left-6 sm:w-6"
-                                                        />
+                                                    <div className="pt-1">
                                                         <button
                                                             type="button"
                                                             onClick={() => setCreatingLessonChapterId(chapter.id)}
