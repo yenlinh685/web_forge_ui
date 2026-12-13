@@ -165,11 +165,18 @@ const AdminShell = ({ children }: { children: React.ReactNode }) => {
 
     const isAdmin = currentUser?.role === 'admin'
 
+    const isCourseCreate = pathname === '/admin/courses/new'
+    const isCourseDetail = pathname.startsWith('/admin/courses/') && pathname !== '/admin/courses'
+
     const pageTitle = pathname.startsWith('/admin/roadmaps')
         ? 'Quản lý Lộ trình học tập'
-        : pathname.startsWith('/admin/courses')
-          ? 'Quản lý Khóa học'
-          : 'Tổng quan quản trị'
+        : isCourseCreate
+          ? 'Tạo khóa học mới'
+          : isCourseDetail
+            ? 'Chi tiết khóa học'
+            : pathname.startsWith('/admin/courses')
+              ? 'Quản lý Khóa học'
+              : 'Tổng quan quản trị'
 
     if (isAuthenticating) {
         return (
@@ -253,6 +260,17 @@ const AdminShell = ({ children }: { children: React.ReactNode }) => {
                                 Admin
                             </Link>
                             <span className="text-muted-foreground hidden sm:inline">/</span>
+                            {isCourseDetail && (
+                                <>
+                                    <Link
+                                        href="/admin/courses"
+                                        className="text-muted-foreground hover:text-foreground hidden font-medium sm:inline"
+                                    >
+                                        Quản lý Khóa học
+                                    </Link>
+                                    <span className="text-muted-foreground hidden sm:inline">/</span>
+                                </>
+                            )}
                             <span className={cn('text-foreground truncate font-semibold')}>{pageTitle}</span>
                         </nav>
                     </div>

@@ -2,10 +2,20 @@
 
 import React, { useState } from 'react'
 import Link from 'next/link'
-import { BookOpen, ChevronLeft, ChevronRight, ExternalLink, Pencil, Plus, Search, Trash2, Users, X } from 'lucide-react'
+import {
+    BookOpen,
+    ChevronLeft,
+    ChevronRight,
+    ExternalLink,
+    FolderTree,
+    Plus,
+    Search,
+    Trash2,
+    Users,
+    X,
+} from 'lucide-react'
 import { toast } from 'sonner'
 
-import AdminCourseFormDialog from './AdminCourseFormDialog'
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { COURSE_LEVEL_META } from '~/app/(default-layout)/(root)/roadmaps/constants'
 import { Button } from '~/components/ui/button'
@@ -70,8 +80,6 @@ const AdminCoursesClient = () => {
     const [selectedLevel, setSelectedLevel] = useState<CourseLevel | ''>('')
     const [selectedStatus, setSelectedStatus] = useState<CourseStatus | ''>('')
 
-    const [formOpen, setFormOpen] = useState(false)
-    const [editingCourse, setEditingCourse] = useState<courseServices.AdminCourseListItem | null>(null)
     const [deletingCourse, setDeletingCourse] = useState<courseServices.AdminCourseListItem | null>(null)
 
     const { data: categoriesRes } = useQuery({
@@ -122,20 +130,15 @@ const AdminCoursesClient = () => {
                 <div>
                     <h1 className="text-foreground text-2xl font-bold tracking-tight sm:text-3xl">Quản lý Khóa học</h1>
                     <p className="text-muted-foreground mt-1 text-sm">
-                        Tạo mới và cập nhật thông tin khóa học. Phần chương, bài học và video sẽ được quản lý riêng.
+                        Tạo mới, cập nhật thông tin và bấm vào từng khóa học để quản lý chương &amp; bài học dạng cây.
                     </p>
                 </div>
 
-                <Button
-                    type="button"
-                    onClick={() => {
-                        setEditingCourse(null)
-                        setFormOpen(true)
-                    }}
-                    className="w-fit gap-2"
-                >
-                    <Plus className="size-4" aria-hidden="true" />
-                    Tạo khóa học mới
+                <Button asChild className="w-fit gap-2">
+                    <Link href="/admin/courses/new">
+                        <Plus className="size-4" aria-hidden="true" />
+                        Tạo khóa học mới
+                    </Link>
                 </Button>
             </header>
 
@@ -292,17 +295,20 @@ const AdminCoursesClient = () => {
                                     return (
                                         <tr key={course.id} className="hover:bg-muted/30 transition-colors">
                                             <td className="py-3.5 pr-4">
-                                                <div className="flex items-center gap-3">
+                                                <Link
+                                                    href={`/admin/courses/${course.id}`}
+                                                    className="group flex items-center gap-3"
+                                                >
                                                     <CourseThumb src={course.thumbnail_url} title={course.title} />
                                                     <div className="max-w-xs min-w-0">
-                                                        <p className="text-foreground truncate font-bold">
+                                                        <p className="text-foreground group-hover:text-chart-5 truncate font-bold transition-colors">
                                                             {course.title}
                                                         </p>
                                                         <p className="text-muted-foreground truncate font-mono text-[11px]">
                                                             /{course.slug}
                                                         </p>
                                                     </div>
-                                                </div>
+                                                </Link>
                                             </td>
 
                                             <td className="py-3.5 pr-4">
@@ -354,6 +360,12 @@ const AdminCoursesClient = () => {
 
                                             <td className="py-3.5 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
+                                                    <Button asChild variant="outline" size="sm" className="gap-1.5">
+                                                        <Link href={`/admin/courses/${course.id}`}>
+                                                            <FolderTree className="size-3.5" aria-hidden="true" />
+                                                            Chi tiết &amp; Sửa
+                                                        </Link>
+                                                    </Button>
                                                     <Button
                                                         asChild
                                                         variant="ghost"
@@ -366,19 +378,6 @@ const AdminCoursesClient = () => {
                                                         >
                                                             <ExternalLink className="size-4" aria-hidden="true" />
                                                         </Link>
-                                                    </Button>
-                                                    <Button
-                                                        type="button"
-                                                        variant="outline"
-                                                        size="sm"
-                                                        onClick={() => {
-                                                            setEditingCourse(course)
-                                                            setFormOpen(true)
-                                                        }}
-                                                        className="gap-1.5"
-                                                    >
-                                                        <Pencil className="size-3.5" aria-hidden="true" />
-                                                        Sửa
                                                     </Button>
                                                     <Button
                                                         type="button"
@@ -435,9 +434,6 @@ const AdminCoursesClient = () => {
                     </div>
                 )}
             </section>
-
-            {/* Create / Edit Course Modal */}
-            <AdminCourseFormDialog open={formOpen} onOpenChange={setFormOpen} course={editingCourse} />
 
             {/* Delete Confirm Modal */}
             <Dialog open={Boolean(deletingCourse)} onOpenChange={(open) => !open && setDeletingCourse(null)}>
