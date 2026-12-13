@@ -30,6 +30,17 @@ export interface VideoLessonDetailPayload {
     video_provider: 'YOUTUBE' | 'UPLOAD'
     duration: number
     upload_id?: string | null
+    thumbnail_url?: string | null
+}
+
+export interface YoutubeMetadataResponse {
+    video_id: string
+    title: string
+    duration: number | null
+    thumbnail_url: string
+    source: 'youtube_api' | 'oembed'
+    duration_available: boolean
+    warning?: string
 }
 
 export interface CodingLessonDetailPayload {
@@ -86,6 +97,14 @@ export const getLessonDetail = async (lessonId: string): Promise<ApiResponse<Les
 
 export const getAdminLessonDetail = async (lessonId: string): Promise<ApiResponse<AdminLessonDetailResponse>> => {
     const { data } = await axiosClient.get(`/lessons/admin/${lessonId}`)
+
+    return data
+}
+
+export const getYoutubeMetadata = async (url: string): Promise<ApiResponse<YoutubeMetadataResponse>> => {
+    const { data } = await axiosClient.get('/lessons/admin/youtube-metadata', {
+        params: { url },
+    })
 
     return data
 }
