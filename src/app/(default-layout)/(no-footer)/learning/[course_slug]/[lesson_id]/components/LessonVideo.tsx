@@ -12,9 +12,6 @@ import usePassLesson from '~/hooks/usePassLession'
 import { LessonDetailResponse } from '~/services/lessonService'
 import { ApiResponse } from '~/types/apiResponse.type'
 
-const WATCHED_THRESHOLD = 0.75
-const SEEK_TOLERANCE_SECONDS = 2
-
 export interface LessonVideoController {
     getCurrentTime: () => number
     seekTo: (seconds: number) => void
@@ -50,7 +47,11 @@ const LessonVideo: React.FC<LessonVideoProps> = ({
     const durationRef = useRef(lesson.data.video?.duration ?? 0)
     const lastTimeRef = useRef(0)
     const lastEmittedSecondRef = useRef(0)
-    const watchedSecondsRef = useRef(0)
+
+    useEffect(() => {
+        passLesson()
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [lesson.data.id])
 
     const emitCurrentSecond = useCallback(
         (seconds: number) => {
@@ -113,27 +114,12 @@ const LessonVideo: React.FC<LessonVideoProps> = ({
         }
     }, [getCurrentTime, pauseVideo, seekToSeconds, videoControllerRef])
 
-    /**
-     * Chỉ tính thời gian video thực sự được phát vào tiến độ (không cộng thời gian tua).
-     * Bài học được đánh dấu hoàn thành khi người dùng đã xem ít nhất 75% thời lượng video.
-     */
     const handleProgress = useCallback(
         (state: { playedSeconds: number }) => {
             const currentTime = state.playedSeconds
-            const delta = currentTime - lastTimeRef.current
-
-            if (delta > 0 && delta <= SEEK_TOLERANCE_SECONDS) {
-                watchedSecondsRef.current += delta
-            }
-
             lastTimeRef.current = currentTime
             emitCurrentSecond(currentTime)
-
-            if (durationRef.current > 0 && watchedSecondsRef.current >= durationRef.current * WATCHED_THRESHOLD) {
-                passLesson()
-            }
         },
-        // eslint-disable-next-line react-hooks/exhaustive-deps
         [emitCurrentSecond],
     )
 

@@ -155,6 +155,7 @@ const LessonPage = () => {
                         case 'VIDEO':
                             return (
                                 <LessonVideo
+                                    key={lesson.data.id}
                                     lesson={lesson}
                                     videoControllerRef={videoControllerRef}
                                     onTimeChange={setCurrentVideoSecond}
@@ -162,11 +163,11 @@ const LessonPage = () => {
                                 />
                             )
                         case 'CODING':
-                            return <LessonCoding lesson={lesson} />
+                            return <LessonCoding key={lesson.data.id} lesson={lesson} />
                         case 'DOCUMENT':
-                            return <LessonDocument lesson={lesson} />
+                            return <LessonDocument key={lesson.data.id} lesson={lesson} />
                         case 'QUESTION':
-                            return <LessonQuiz lesson={lesson} />
+                            return <LessonQuiz key={lesson.data.id} lesson={lesson} />
                         default:
                             return null
                     }
@@ -194,7 +195,13 @@ const LessonPage = () => {
             </Sidebar>
 
             <footer className="rounded-0 border-border fixed right-0 bottom-0 left-0 z-50 flex h-(--footer-height) items-center justify-center gap-4 border-t bg-white">
-                <Button variant="outline" size="lg" className="rounded-0" onClick={handlePrevLesson}>
+                <Button
+                    variant="outline"
+                    size="lg"
+                    className="rounded-0"
+                    disabled={!lesson?.data.prev_lesson_id}
+                    onClick={handlePrevLesson}
+                >
                     Bài học trước đó
                 </Button>
 
@@ -202,7 +209,18 @@ const LessonPage = () => {
                     variant="default"
                     size="lg"
                     className="rounded-0"
-                    disabled={!lesson?.data.progress || lesson?.data.progress.status !== 'COMPLETED'}
+                    disabled={
+                        !lesson?.data.next_lesson_id ||
+                        !lesson?.data.progress ||
+                        lesson?.data.progress.status !== 'COMPLETED'
+                    }
+                    title={
+                        !lesson?.data.next_lesson_id
+                            ? 'Đây là bài học cuối cùng'
+                            : lesson?.data.progress?.status !== 'COMPLETED'
+                              ? 'Hoàn thành bài học hiện tại để mở khóa bài tiếp theo'
+                              : undefined
+                    }
                     onClick={handleNextLesson}
                 >
                     Bài học tiếp theo
