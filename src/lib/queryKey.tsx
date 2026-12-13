@@ -15,6 +15,7 @@ export const queryKeys = {
         all: ['courses'] as const,
         list: (params: Partial<CourseListParams>) => ['courses', 'list', params] as const,
         adminList: (params: Partial<GetAdminCoursesParams>) => ['courses', 'admin-list', params] as const,
+        adminDetail: (courseId: string) => ['courses', 'admin-detail', courseId] as const,
         detail: (slug: string) => ['courses', 'detail', slug] as const,
     },
     roadmaps: {
@@ -39,6 +40,7 @@ export const queryKeys = {
     lessons: {
         all: ['lessons'] as const,
         detail: (lessonId: string) => ['lessons', 'detail', lessonId] as const,
+        adminDetail: (lessonId: string) => ['lessons', 'admin-detail', lessonId] as const,
     },
     lessonNotes: {
         all: ['lesson-notes'] as const,

@@ -8,6 +8,7 @@ import {
     ProgressModel,
 } from '~/types/course.type'
 import { CourseCategoryModel } from '~/types/courseCategory.type'
+import { LessonCoddingModel, LessonQuestionModel, VideoModel } from '~/types/lesson.type'
 import axiosClient from '~/utils/axiosClient'
 
 export interface GetCoursesParams {
@@ -154,5 +155,74 @@ export const updateCourse = async ({
 
 export const deleteCourse = async (courseId: string): Promise<ApiResponse<{ id: string }>> => {
     const response = await axiosClient.delete(`/courses/${courseId}`)
+    return response.data
+}
+
+export interface AdminLessonItem extends LessonModel {
+    video?: VideoModel | null
+    coding?: LessonCoddingModel | null
+    answers?: LessonQuestionModel[] | null
+}
+
+export interface AdminChapterItem extends ChapterModel {
+    lessons: AdminLessonItem[]
+}
+
+export interface AdminCourseDetailResponse extends CourseModel {
+    category?: CourseCategoryModel | null
+    creator?: UserModel | null
+    chapters: AdminChapterItem[]
+}
+
+export const getAdminCourseDetail = async (courseId: string): Promise<ApiResponse<AdminCourseDetailResponse>> => {
+    const response = await axiosClient.get(`/courses/admin/${courseId}`)
+    return response.data
+}
+
+export const createChapter = async ({
+    courseId,
+    title,
+}: {
+    courseId: string
+    title: string
+}): Promise<ApiResponse<ChapterModel>> => {
+    const response = await axiosClient.post(`/courses/${courseId}/chapters`, { title })
+    return response.data
+}
+
+export const updateChapter = async ({
+    courseId,
+    chapterId,
+    title,
+}: {
+    courseId: string
+    chapterId: string
+    title: string
+}): Promise<ApiResponse<ChapterModel>> => {
+    const response = await axiosClient.patch(`/courses/${courseId}/chapters/${chapterId}`, { title })
+    return response.data
+}
+
+export const deleteChapter = async ({
+    courseId,
+    chapterId,
+}: {
+    courseId: string
+    chapterId: string
+}): Promise<ApiResponse<{ id: string; course_id: string }>> => {
+    const response = await axiosClient.delete(`/courses/${courseId}/chapters/${chapterId}`)
+    return response.data
+}
+
+export const reorderChapters = async ({
+    courseId,
+    orderedIds,
+}: {
+    courseId: string
+    orderedIds: string[]
+}): Promise<ApiResponse<{ course_id: string; ordered_ids: string[] }>> => {
+    const response = await axiosClient.patch(`/courses/${courseId}/chapters/reorder`, {
+        ordered_ids: orderedIds,
+    })
     return response.data
 }
