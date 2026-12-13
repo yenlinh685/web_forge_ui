@@ -5,10 +5,8 @@ import {
     AlertCircle,
     CheckCircle2,
     Code2,
-    FileCode2,
     FileText,
     Film,
-    FlaskConical,
     HelpCircle,
     ImagePlus,
     Plus,
@@ -21,14 +19,13 @@ import {
 } from 'lucide-react'
 import { toast } from 'sonner'
 
+import AdminCodingWorkspace, { CodingFileDraft, TestCaseDraft } from './AdminCodingWorkspace'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import TiptapMarkdownEditor from '~/components/markdown-editor/TiptapMarkdownEditor'
 import { Button } from '~/components/ui/button'
-import { Checkbox } from '~/components/ui/checkbox'
 import { Input } from '~/components/ui/input'
 import { Label } from '~/components/ui/label'
 import { Spinner } from '~/components/ui/spinner'
-import { Textarea } from '~/components/ui/textarea'
 import formatDuration from '~/helper/formatDuration'
 import handleApiError from '~/helper/handleApiError'
 import { queryKeys } from '~/lib/queryKey'
@@ -58,19 +55,6 @@ interface QuestionOptionDraft {
     option: string
     is_correct: boolean
     explanation: string
-}
-
-interface CodingFileDraft {
-    key: string
-    file_name: string
-    code: string
-    read_only: boolean
-}
-
-interface TestCaseDraft {
-    key: string
-    name: string
-    assertion: string
 }
 
 const LESSON_TYPE_OPTIONS: {
@@ -165,8 +149,6 @@ const createDefaultCodingFiles = (): CodingFileDraft[] => [
         read_only: false,
     },
 ]
-
-const ASSERTION_SNIPPET = `() => {\n  const el = document.querySelector('h1');\n  assert.notEqual(el, null, 'Phải có thẻ h1');\n}`
 
 const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
     mode,
@@ -1079,220 +1061,15 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                 )}
 
                 {type === 'CODING' && (
-                    <div className="border-border bg-muted/20 space-y-5 rounded-xl border p-4">
-                        {/* Hints */}
-                        <div className="space-y-1.5">
-                            <Label htmlFor={`coding-hints-${lesson?.id ?? 'new'}`}>Gợi ý bài tập (Hints)</Label>
-                            <Input
-                                id={`coding-hints-${lesson?.id ?? 'new'}`}
-                                value={codingHints}
-                                onChange={(e) => setCodingHints(e.target.value)}
-                                placeholder="VD: Sử dụng thẻ <h1> và thuộc tính color trong CSS..."
-                            />
-                        </div>
-
-                        {/* Coding Files */}
-                        <div className="space-y-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <p className="text-foreground flex items-center gap-1.5 text-xs font-bold uppercase">
-                                    <FileCode2 className="size-4" aria-hidden="true" />
-                                    Tệp code khởi tạo <span className="text-destructive">*</span>
-                                </p>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setCodingFiles((prev) => [
-                                            ...prev,
-                                            { key: makeKey(), file_name: 'style.css', code: '', read_only: false },
-                                        ])
-                                    }
-                                    className="h-8 gap-1 text-xs"
-                                >
-                                    <Plus className="size-3.5" aria-hidden="true" />
-                                    Thêm file code
-                                </Button>
-                            </div>
-
-                            <div className="space-y-3">
-                                {codingFiles.map((file, idx) => (
-                                    <div
-                                        key={file.key}
-                                        className="border-border bg-card space-y-2.5 rounded-xl border p-3"
-                                    >
-                                        <div className="flex flex-wrap items-center justify-between gap-3">
-                                            <div className="flex min-w-[200px] flex-1 items-center gap-2">
-                                                <Label htmlFor={`file-name-${file.key}`} className="shrink-0 text-xs">
-                                                    Tên file <span className="text-destructive">*</span>
-                                                </Label>
-                                                <Input
-                                                    id={`file-name-${file.key}`}
-                                                    value={file.file_name}
-                                                    onChange={(e) =>
-                                                        setCodingFiles((prev) =>
-                                                            prev.map((item) =>
-                                                                item.key === file.key
-                                                                    ? { ...item, file_name: e.target.value }
-                                                                    : item,
-                                                            ),
-                                                        )
-                                                    }
-                                                    placeholder="index.html"
-                                                    className="h-8 max-w-xs font-mono text-xs"
-                                                />
-                                            </div>
-
-                                            <div className="flex items-center gap-3">
-                                                <label className="flex cursor-pointer items-center gap-1.5 text-xs">
-                                                    <Checkbox
-                                                        checked={file.read_only}
-                                                        onCheckedChange={(checked) =>
-                                                            setCodingFiles((prev) =>
-                                                                prev.map((item) =>
-                                                                    item.key === file.key
-                                                                        ? { ...item, read_only: Boolean(checked) }
-                                                                        : item,
-                                                                ),
-                                                            )
-                                                        }
-                                                    />
-                                                    <span>Chỉ đọc</span>
-                                                </label>
-
-                                                {codingFiles.length > 1 && (
-                                                    <Button
-                                                        type="button"
-                                                        variant="ghost"
-                                                        size="icon-sm"
-                                                        onClick={() =>
-                                                            setCodingFiles((prev) =>
-                                                                prev.filter((item) => item.key !== file.key),
-                                                            )
-                                                        }
-                                                        aria-label={`Xóa file ${idx + 1}`}
-                                                    >
-                                                        <Trash2
-                                                            className="text-destructive size-3.5"
-                                                            aria-hidden="true"
-                                                        />
-                                                    </Button>
-                                                )}
-                                            </div>
-                                        </div>
-
-                                        <Textarea
-                                            value={file.code}
-                                            onChange={(e) =>
-                                                setCodingFiles((prev) =>
-                                                    prev.map((item) =>
-                                                        item.key === file.key
-                                                            ? { ...item, code: e.target.value }
-                                                            : item,
-                                                    ),
-                                                )
-                                            }
-                                            rows={7}
-                                            placeholder="// Nhập mã nguồn khởi tạo..."
-                                            className="font-mono text-xs"
-                                        />
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-
-                        {/* Test Cases */}
-                        <div className="space-y-3">
-                            <div className="flex flex-wrap items-center justify-between gap-2">
-                                <div>
-                                    <p className="text-foreground flex items-center gap-1.5 text-xs font-bold uppercase">
-                                        <FlaskConical className="size-4" aria-hidden="true" />
-                                        Test Cases kiểm tra (Tùy chọn)
-                                    </p>
-                                    <p className="text-muted-foreground text-[11px]">
-                                        Hàm arrow JS chạy trong iframe với helper{' '}
-                                        <code className="font-mono">assert.equal</code> /{' '}
-                                        <code className="font-mono">assert.notEqual</code>.
-                                    </p>
-                                </div>
-                                <Button
-                                    type="button"
-                                    variant="outline"
-                                    size="sm"
-                                    onClick={() =>
-                                        setTestCases((prev) => [
-                                            ...prev,
-                                            {
-                                                key: makeKey(),
-                                                name: `Kiểm tra điều kiện ${prev.length + 1}`,
-                                                assertion: ASSERTION_SNIPPET,
-                                            },
-                                        ])
-                                    }
-                                    className="h-8 gap-1 text-xs"
-                                >
-                                    <Plus className="size-3.5" aria-hidden="true" />
-                                    Thêm test case
-                                </Button>
-                            </div>
-
-                            {testCases.length > 0 && (
-                                <div className="space-y-2.5">
-                                    {testCases.map((tc, idx) => (
-                                        <div
-                                            key={tc.key}
-                                            className="border-border bg-card space-y-2 rounded-xl border p-3"
-                                        >
-                                            <div className="flex items-center justify-between gap-2">
-                                                <Input
-                                                    value={tc.name}
-                                                    onChange={(e) =>
-                                                        setTestCases((prev) =>
-                                                            prev.map((item) =>
-                                                                item.key === tc.key
-                                                                    ? { ...item, name: e.target.value }
-                                                                    : item,
-                                                            ),
-                                                        )
-                                                    }
-                                                    placeholder={`Tên test case ${idx + 1}`}
-                                                    className="h-8 text-xs"
-                                                />
-                                                <Button
-                                                    type="button"
-                                                    variant="ghost"
-                                                    size="icon-sm"
-                                                    onClick={() =>
-                                                        setTestCases((prev) =>
-                                                            prev.filter((item) => item.key !== tc.key),
-                                                        )
-                                                    }
-                                                    aria-label={`Xóa test case ${idx + 1}`}
-                                                >
-                                                    <Trash2 className="text-destructive size-3.5" aria-hidden="true" />
-                                                </Button>
-                                            </div>
-                                            <Textarea
-                                                value={tc.assertion}
-                                                onChange={(e) =>
-                                                    setTestCases((prev) =>
-                                                        prev.map((item) =>
-                                                            item.key === tc.key
-                                                                ? { ...item, assertion: e.target.value }
-                                                                : item,
-                                                        ),
-                                                    )
-                                                }
-                                                rows={3}
-                                                placeholder={ASSERTION_SNIPPET}
-                                                className="font-mono text-xs"
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-                    </div>
+                    <AdminCodingWorkspace
+                        lessonKey={lesson?.id ?? 'new'}
+                        hints={codingHints}
+                        onHintsChange={setCodingHints}
+                        files={codingFiles}
+                        onFilesChange={setCodingFiles}
+                        testCases={testCases}
+                        onTestCasesChange={setTestCases}
+                    />
                 )}
 
                 {/* Nội dung Markdown */}
