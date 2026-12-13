@@ -26,10 +26,11 @@ export interface AdminLessonDetailResponse extends LessonModel {
 }
 
 export interface VideoLessonDetailPayload {
-    video_path: string
+    video_path?: string
     video_provider: 'YOUTUBE' | 'UPLOAD'
     duration: number
     upload_id?: string | null
+    video_upload_id?: string | null
     thumbnail_url?: string | null
 }
 
