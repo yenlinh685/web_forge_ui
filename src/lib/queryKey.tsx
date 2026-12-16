@@ -27,6 +27,10 @@ export const queryKeys = {
         all: ['stats'] as const,
         adminOverview: ['stats', 'admin-overview'] as const,
     },
+    users: {
+        all: ['users'] as const,
+        profile: (nickname: string) => ['users', 'profile', nickname] as const,
+    },
     notifications: {
         all: ['notifications'] as const,
         list: (params: Partial<GetNotificationsParams>) => ['notifications', 'list', params] as const,
