@@ -1063,6 +1063,8 @@ const LessonInlineForm: React.FC<LessonInlineFormProps> = ({
                 {type === 'CODING' && (
                     <AdminCodingWorkspace
                         lessonKey={lesson?.id ?? 'new'}
+                        lessonTitle={title}
+                        lessonContent={content}
                         hints={codingHints}
                         onHintsChange={setCodingHints}
                         files={codingFiles}

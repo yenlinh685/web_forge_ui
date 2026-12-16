@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react'
 import { emmetCSS, emmetHTML, emmetJSX } from 'emmet-monaco-es'
 import {
+    AlertCircle,
     Check,
     Eye,
     FileCode2,
@@ -13,11 +14,14 @@ import {
     Play,
     Plus,
     RefreshCw,
+    Sparkles,
+    Square,
     Trash2,
     Unlock,
     X,
 } from 'lucide-react'
 import type * as Monaco from 'monaco-editor'
+import { toast } from 'sonner'
 
 import Editor from '@monaco-editor/react'
 import { Button } from '~/components/ui/button'
@@ -27,6 +31,7 @@ import { Spinner } from '~/components/ui/spinner'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '~/components/ui/tabs'
 import { getFileIcon, getMonacoLanguage } from '~/helper/editor'
 import { cn } from '~/lib/utils'
+import { streamGenerateCodingTestCases } from '~/services/lessonService'
 
 export interface CodingFileDraft {
     key: string
@@ -49,6 +54,8 @@ interface TestRunResult {
 
 interface AdminCodingWorkspaceProps {
     lessonKey: string
+    lessonTitle?: string
+    lessonContent?: string
     hints: string
     onHintsChange: (hints: string) => void
     files: CodingFileDraft[]
@@ -88,7 +95,12 @@ const buildHtmlPreview = (files: CodingFileDraft[]) => {
 </html>`
 }
 
+let isMonacoConfigured = false
+
 const configureMonaco = (monaco: typeof Monaco) => {
+    if (isMonacoConfigured) return
+    isMonacoConfigured = true
+
     emmetHTML(monaco)
     emmetCSS(monaco)
     emmetJSX(monaco)
@@ -109,6 +121,14 @@ const configureMonaco = (monaco: typeof Monaco) => {
         noSemanticValidation: false,
         noSyntaxValidation: false,
     })
+
+    monaco.typescript.javascriptDefaults.addExtraLib(
+        `declare const assert: {
+    equal: (actual: unknown, expected: unknown, message: string) => void;
+    notEqual: (actual: unknown, expected: unknown, message: string) => void;
+};`,
+        'ts:h9n-assert.d.ts',
+    )
 }
 
 const FileTabIcon: React.FC<{ fileName: string }> = ({ fileName }) => {
@@ -133,6 +153,8 @@ const FileTabIcon: React.FC<{ fileName: string }> = ({ fileName }) => {
 
 const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
     lessonKey,
+    lessonTitle = '',
+    lessonContent = '',
     hints,
     onHintsChange,
     files,
@@ -141,6 +163,7 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
     onTestCasesChange,
 }) => {
     const iframeRunnerRef = useRef<HTMLIFrameElement | null>(null)
+    const aiAbortControllerRef = useRef<AbortController | null>(null)
     const [activeFileKey, setActiveFileKey] = useState<string>(() => files[0]?.key ?? '')
     const [rightTab, setRightTab] = useState<'preview' | 'testcase'>('preview')
     const [previewRefreshNonce, setPreviewRefreshNonce] = useState(0)
@@ -155,6 +178,20 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
     // Test runner state
     const [isRunningTests, setIsRunningTests] = useState(false)
     const [testResults, setTestResults] = useState<Record<string, TestRunResult>>({})
+
+    // AI test case streaming state
+    const [isGeneratingAi, setIsGeneratingAi] = useState(false)
+    const [aiMode, setAiMode] = useState<'replace' | 'append'>('replace')
+    const [aiModelName, setAiModelName] = useState<string | null>(null)
+    const [aiStreamedCount, setAiStreamedCount] = useState(0)
+    const [aiCharCount, setAiCharCount] = useState(0)
+    const [aiError, setAiError] = useState<string | null>(null)
+
+    useEffect(() => {
+        return () => {
+            aiAbortControllerRef.current?.abort()
+        }
+    }, [])
 
     const resolvedActiveKey = useMemo(() => {
         if (files.some((f) => f.key === activeFileKey)) return activeFileKey
@@ -287,6 +324,122 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
         }
     }
 
+    const handleStopAiGeneration = () => {
+        aiAbortControllerRef.current?.abort()
+    }
+
+    const handleGenerateAiTestCases = async () => {
+        if (isGeneratingAi) return
+
+        const trimmedTitle = lessonTitle.trim()
+        const trimmedContent = lessonContent.trim()
+
+        if (!trimmedTitle) {
+            const msg = 'Vui lòng nhập Tiêu đề bài học trước khi dùng AI sinh test case.'
+            setAiError(msg)
+            setRightTab('testcase')
+            toast.error(msg)
+            return
+        }
+
+        if (!trimmedContent) {
+            const msg = 'Vui lòng nhập Đề bài & Hướng dẫn thực hành trước khi dùng AI sinh test case.'
+            setAiError(msg)
+            setRightTab('testcase')
+            toast.error(msg)
+            return
+        }
+
+        if (files.length === 0) {
+            const msg = 'Cần có ít nhất 1 file code khởi tạo để AI phân tích cấu trúc.'
+            setAiError(msg)
+            setRightTab('testcase')
+            toast.error(msg)
+            return
+        }
+
+        const effectiveMode: 'replace' | 'append' = testCases.length > 0 ? aiMode : 'replace'
+        const previousTestCases = testCases
+        let receivedAnyFromStream = false
+
+        const controller = new AbortController()
+        aiAbortControllerRef.current = controller
+
+        setRightTab('testcase')
+        setIsGeneratingAi(true)
+        setAiError(null)
+        setAiModelName(null)
+        setAiStreamedCount(0)
+        setAiCharCount(0)
+        setTestResults({})
+
+        try {
+            await streamGenerateCodingTestCases({
+                payload: {
+                    title: trimmedTitle,
+                    content: trimmedContent,
+                    hints: hints.trim() || null,
+                    files: files.map((file) => ({
+                        file_name: file.file_name.trim(),
+                        code: file.code,
+                        read_only: file.read_only,
+                    })),
+                    existing_test_cases:
+                        effectiveMode === 'append'
+                            ? testCases.map((tc) => ({
+                                  name: tc.name,
+                                  assertion: tc.assertion,
+                              }))
+                            : undefined,
+                    mode: effectiveMode,
+                },
+                signal: controller.signal,
+                onStart: ({ model, mode }) => {
+                    setAiModelName(model)
+                    if (mode === 'replace') {
+                        onTestCasesChange([])
+                    }
+                },
+                onChunk: ({ total_length }) => {
+                    setAiCharCount(total_length)
+                },
+                onTestCase: ({ test_case }) => {
+                    receivedAnyFromStream = true
+                    setAiStreamedCount((prev) => prev + 1)
+                    onTestCasesChange((prev) => [
+                        ...prev,
+                        {
+                            key: makeKey(),
+                            name: test_case.name,
+                            assertion: test_case.assertion,
+                        },
+                    ])
+                },
+                onDone: ({ count }) => {
+                    toast.success(`Đã sinh ${count} test case bằng Google AI Studio!`)
+                },
+            })
+        } catch (err) {
+            if (err instanceof DOMException && err.name === 'AbortError') {
+                toast.info('Đã dừng sinh test case AI.')
+                return
+            }
+
+            if (effectiveMode === 'replace' && !receivedAnyFromStream) {
+                onTestCasesChange(previousTestCases)
+            }
+
+            const message = err instanceof Error ? err.message : 'Không thể sinh test case từ Google AI Studio.'
+            setAiError(message)
+            toast.error(message)
+        } finally {
+            if (aiAbortControllerRef.current === controller) {
+                aiAbortControllerRef.current = null
+            }
+            setIsGeneratingAi(false)
+        }
+    }
+
     const passedCount = testCases.filter((tc) => testResults[tc.key]?.passed === true).length
     const hasHtmlFile = files.some((f) => f.file_name.endsWith('.html'))
 
@@ -312,6 +465,29 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
                         Trình soạn code khởi tạo, Preview &amp; Chạy thử <span className="text-destructive">*</span>
                     </Label>
                     <div className="flex flex-wrap items-center gap-2">
+                        {isGeneratingAi ? (
+                            <Button
+                                type="button"
+                                variant="destructive"
+                                size="sm"
+                                onClick={handleStopAiGeneration}
+                                className="h-8 gap-1.5 text-xs"
+                            >
+                                <Square className="size-3 fill-current" aria-hidden="true" />
+                                Dừng AI ({aiStreamedCount})
+                            </Button>
+                        ) : (
+                            <Button
+                                type="button"
+                                variant="outline"
+                                size="sm"
+                                onClick={() => void handleGenerateAiTestCases()}
+                                className="border-chart-5/40 bg-chart-5/10 text-chart-5 hover:bg-chart-5/15 hover:text-chart-5 h-8 gap-1.5 text-xs font-semibold"
+                            >
+                                <Sparkles className="size-3.5" aria-hidden="true" />
+                                Sinh test case AI
+                            </Button>
+                        )}
                         <Button
                             type="button"
                             variant="outline"
@@ -329,7 +505,7 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
                             type="button"
                             variant="outline"
                             size="sm"
-                            disabled={testCases.length === 0 || isRunningTests}
+                            disabled={testCases.length === 0 || isRunningTests || isGeneratingAi}
                             onClick={() => void handleRunTestCases()}
                             className="h-8 gap-1.5 text-xs"
                         >
@@ -583,37 +759,129 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
                             </TabsContent>
 
                             <TabsContent value="testcase" className="mt-0 flex flex-1 flex-col overflow-hidden p-3">
-                                <div className="mb-2.5 flex items-center justify-between gap-2">
+                                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
                                     <span className="text-muted-foreground text-xs">
-                                        {Object.keys(testResults).length > 0
-                                            ? `Đạt ${passedCount}/${testCases.length} test`
-                                            : 'Bấm Chạy thử để kiểm tra kết quả assertion'}
+                                        {isGeneratingAi
+                                            ? `Đang stream AI (${aiStreamedCount} test)...`
+                                            : Object.keys(testResults).length > 0
+                                              ? `Đạt ${passedCount}/${testCases.length} test`
+                                              : 'Bấm Sinh AI hoặc thêm thủ công'}
                                     </span>
-                                    <Button
-                                        type="button"
-                                        variant="outline"
-                                        size="sm"
-                                        onClick={() =>
-                                            onTestCasesChange((prev) => [
-                                                ...prev,
-                                                {
-                                                    key: makeKey(),
-                                                    name: `Kiểm tra điều kiện ${prev.length + 1}`,
-                                                    assertion: ASSERTION_SNIPPET,
-                                                },
-                                            ])
-                                        }
-                                        className="h-7 gap-1 text-xs"
-                                    >
-                                        <Plus className="size-3.5" aria-hidden="true" />
-                                        Thêm test case
-                                    </Button>
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                        {testCases.length > 0 && !isGeneratingAi && (
+                                            <div className="border-border bg-muted/40 flex items-center rounded-md border p-0.5 text-[11px]">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setAiMode('replace')}
+                                                    className={cn(
+                                                        'cursor-pointer rounded px-1.5 py-0.5 font-medium transition-colors',
+                                                        aiMode === 'replace'
+                                                            ? 'bg-background text-foreground shadow-xs'
+                                                            : 'text-muted-foreground hover:text-foreground',
+                                                    )}
+                                                >
+                                                    Thay thế
+                                                </button>
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setAiMode('append')}
+                                                    className={cn(
+                                                        'cursor-pointer rounded px-1.5 py-0.5 font-medium transition-colors',
+                                                        aiMode === 'append'
+                                                            ? 'bg-background text-foreground shadow-xs'
+                                                            : 'text-muted-foreground hover:text-foreground',
+                                                    )}
+                                                >
+                                                    Thêm tiếp
+                                                </button>
+                                            </div>
+                                        )}
+
+                                        {isGeneratingAi ? (
+                                            <Button
+                                                type="button"
+                                                variant="destructive"
+                                                size="sm"
+                                                onClick={handleStopAiGeneration}
+                                                className="h-7 gap-1 text-xs"
+                                            >
+                                                <Square className="size-3 fill-current" aria-hidden="true" />
+                                                Dừng
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                type="button"
+                                                variant="outline"
+                                                size="sm"
+                                                onClick={() => void handleGenerateAiTestCases()}
+                                                className="border-chart-5/40 bg-chart-5/10 text-chart-5 hover:bg-chart-5/15 hover:text-chart-5 h-7 gap-1 text-xs font-medium"
+                                            >
+                                                <Sparkles className="size-3.5" aria-hidden="true" />
+                                                Sinh AI
+                                            </Button>
+                                        )}
+
+                                        <Button
+                                            type="button"
+                                            variant="outline"
+                                            size="sm"
+                                            disabled={isGeneratingAi}
+                                            onClick={() =>
+                                                onTestCasesChange((prev) => [
+                                                    ...prev,
+                                                    {
+                                                        key: makeKey(),
+                                                        name: `Kiểm tra điều kiện ${prev.length + 1}`,
+                                                        assertion: ASSERTION_SNIPPET,
+                                                    },
+                                                ])
+                                            }
+                                            className="h-7 gap-1 text-xs"
+                                        >
+                                            <Plus className="size-3.5" aria-hidden="true" />
+                                            Thêm
+                                        </Button>
+                                    </div>
                                 </div>
+
+                                {isGeneratingAi && (
+                                    <div className="border-chart-5/30 bg-chart-5/10 mb-2.5 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-xs">
+                                        <div className="flex min-w-0 items-center gap-2">
+                                            <Spinner className="text-chart-5 size-3.5 shrink-0" />
+                                            <span className="text-foreground truncate font-medium">
+                                                Google AI Studio ({aiModelName || 'Gemini'}) đang sinh test case...
+                                            </span>
+                                        </div>
+                                        <span className="text-muted-foreground shrink-0 font-mono text-[11px]">
+                                            {aiStreamedCount} test · {aiCharCount} ký tự
+                                        </span>
+                                    </div>
+                                )}
+
+                                {aiError && !isGeneratingAi && (
+                                    <div
+                                        role="alert"
+                                        className="border-destructive/30 bg-destructive/10 text-destructive mb-2.5 flex items-start gap-2 rounded-lg border px-2.5 py-2 text-xs"
+                                    >
+                                        <AlertCircle className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                                        <span className="flex-1">{aiError}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAiError(null)}
+                                            aria-label="Đóng thông báo lỗi AI"
+                                            className="cursor-pointer opacity-70 hover:opacity-100"
+                                        >
+                                            <X className="size-3.5" aria-hidden="true" />
+                                        </button>
+                                    </div>
+                                )}
 
                                 <div className="flex-1 space-y-3 overflow-y-auto pr-1">
                                     {testCases.length === 0 ? (
                                         <div className="border-border text-muted-foreground rounded-lg border border-dashed py-8 text-center text-xs">
-                                            Chưa có test case nào. Nhấn &quot;Thêm test case&quot; để tạo.
+                                            {isGeneratingAi
+                                                ? 'AI đang phân tích đề bài và cấu trúc code của bạn...'
+                                                : 'Chưa có test case nào. Nhấn "Sinh AI" hoặc "Thêm" để tạo.'}
                                         </div>
                                     ) : (
                                         testCases.map((tc, idx) => {
