@@ -1,9 +1,9 @@
 'use client'
 
-import React, { useCallback, useEffect, useRef, useState } from 'react'
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { AxiosError } from 'axios'
-import { Menu, MessageSquare } from 'lucide-react'
+import { Menu, MessageSquare, X } from 'lucide-react'
 import { toast } from 'sonner'
 
 import LessonCommentsSheet from './components/comments/LessonCommentsSheet'
@@ -14,13 +14,15 @@ import LessonVideo, { LessonVideoController } from './components/LessonVideo'
 import LessonNotesSidebar, { CreateNoteRequest } from './components/notes/LessonNotesSidebar'
 import RightSidebarTrigger from './components/RightSidebarTrigger'
 import { useQuery } from '@tanstack/react-query'
+import CourseAccordion from '~/components/course-accordion/CourseAccordion'
 import { Button } from '~/components/ui/button'
-import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '~/components/ui/drawer'
+import { Drawer, DrawerClose, DrawerContent, DrawerHeader, DrawerTitle, DrawerTrigger } from '~/components/ui/drawer'
 import { Sidebar, SidebarProvider } from '~/components/ui/sidebar'
 import { Skeleton } from '~/components/ui/skeleton'
 import { getErrMessageFromAPI } from '~/helper/handleApiError'
 import { useLessonCommentSocket } from '~/hooks/useLessonCommentSocket'
 import { queryKeys } from '~/lib/queryKey'
+import * as courseServices from '~/services/courseServices'
 import * as lessonServices from '~/services/lessonService'
 
 const LessonPage = () => {
@@ -29,11 +31,13 @@ const LessonPage = () => {
     const { lesson_id, course_slug } = useParams()
     const searchParams = useSearchParams()
     const lessonId = lesson_id as string
+    const courseSlug = course_slug as string
 
     const videoControllerRef = useRef<LessonVideoController | null>(null)
     const [currentVideoSecond, setCurrentVideoSecond] = useState(0)
     const [createNoteRequest, setCreateNoteRequest] = useState<CreateNoteRequest | null>(null)
     const [isCommentsOpen, setIsCommentsOpen] = useState(false)
+    const [isCurriculumOpen, setIsCurriculumOpen] = useState(false)
 
     const { flashingIds, unreadCount, triggerFlash } = useLessonCommentSocket({
         lessonId,
@@ -50,6 +54,27 @@ const LessonPage = () => {
         queryFn: () => lessonServices.getLessonDetail(lessonId),
         enabled: !!lessonId,
     })
+
+    const { data: course, isLoading: isCourseLoading } = useQuery({
+        queryKey: queryKeys.courses.detail(courseSlug),
+        queryFn: () => courseServices.getCourseBySlug(courseSlug),
+        enabled: !!courseSlug,
+    })
+
+    const curriculumProgress = useMemo(() => {
+        const chapters = course?.data.chapters ?? []
+        let total = 0
+        let completed = 0
+        chapters.forEach((chapter) => {
+            chapter.lessons.forEach((item) => {
+                total++
+                if (item.progress?.status === 'COMPLETED') {
+                    completed++
+                }
+            })
+        })
+        return { total, completed, chaptersCount: chapters.length }
+    }, [course])
 
     useEffect(() => {
         setCurrentVideoSecond(0)
@@ -226,20 +251,61 @@ const LessonPage = () => {
                     Bài học tiếp theo
                 </Button>
 
-                <Drawer direction="right">
+                <Drawer direction="right" open={isCurriculumOpen} onOpenChange={setIsCurriculumOpen}>
                     <DrawerTrigger asChild>
                         <Button
                             className="absolute top-1/2 right-4 -translate-y-1/2 active:translate-y-[calc(-50%+3px)]!"
                             size={'icon'}
                             variant={'secondary'}
+                            aria-label="Mở danh sách bài học"
                         >
                             <Menu />
                         </Button>
                     </DrawerTrigger>
-                    <DrawerContent>
-                        <DrawerHeader>
-                            <DrawerTitle>Bài học, phòng học ...</DrawerTitle>
+                    <DrawerContent className="flex h-full w-full flex-col sm:max-w-md!">
+                        <DrawerHeader className="border-border shrink-0 border-b text-left">
+                            <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                    <DrawerTitle className="line-clamp-2 text-base font-bold">
+                                        {course?.data.title || 'Nội dung khóa học'}
+                                    </DrawerTitle>
+                                    {course && (
+                                        <p className="text-muted-foreground mt-1 text-xs">
+                                            Hoàn thành {curriculumProgress.completed}/{curriculumProgress.total} bài học
+                                            {' • '}
+                                            {curriculumProgress.chaptersCount} chương
+                                        </p>
+                                    )}
+                                </div>
+                                <DrawerClose asChild>
+                                    <Button variant="ghost" size="icon-sm" aria-label="Đóng danh sách bài học">
+                                        <X className="size-4" />
+                                    </Button>
+                                </DrawerClose>
+                            </div>
                         </DrawerHeader>
+
+                        <div className="flex-1 overflow-y-auto px-4 py-4">
+                            {isCourseLoading && !course ? (
+                                <div className="space-y-3">
+                                    <Skeleton className="h-16 w-full rounded-md" />
+                                    <Skeleton className="h-16 w-full rounded-md" />
+                                    <Skeleton className="h-16 w-full rounded-md" />
+                                </div>
+                            ) : (
+                                <CourseAccordion
+                                    course={course}
+                                    activeLessonId={lessonId}
+                                    compact
+                                    onSelectLesson={(selectedLesson) => {
+                                        setIsCurriculumOpen(false)
+                                        if (selectedLesson.id !== lessonId) {
+                                            router.push(`/learning/${courseSlug}/${selectedLesson.id}`)
+                                        }
+                                    }}
+                                />
+                            )}
+                        </div>
                     </DrawerContent>
                 </Drawer>
             </footer>
