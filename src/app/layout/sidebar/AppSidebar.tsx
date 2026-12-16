@@ -14,7 +14,7 @@ import {
     useSidebar,
 } from '~/components/ui/sidebar'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
-import { SIDEBAR_ITEMS } from '~/constants/sidebar'
+import { resolveSidebarHref, SIDEBAR_ITEMS } from '~/constants/sidebar'
 import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 
@@ -50,9 +50,15 @@ const AppSidebar = () => {
 
                 <div className="mt-6 flex flex-col gap-1">
                     {SIDEBAR_ITEMS.map((item, index) => {
+                        if (item.requireAuth && !currentUser) {
+                            return null
+                        }
+
+                        const resolvedHref = resolveSidebarHref(item.href, currentUser?.nickname)
+
                         const navItem = (
                             <NavLink
-                                href={item.href}
+                                href={resolvedHref}
                                 className="group relative text-[#45464D]"
                                 activeClassName="text-chart-4! [&_button]:hover:text-chart-4 is-active"
                             >

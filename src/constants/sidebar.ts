@@ -32,7 +32,14 @@ export const SIDEBAR_ITEMS: SidebarItem[] = [
     {
         icon: User,
         label: 'Hồ sơ cá nhân',
-        href: '/',
+        href: '/profile' as LinkProps<string>['href'],
         requireAuth: true,
     },
 ]
+
+export const resolveSidebarHref = (href: SidebarItem['href'], nickname?: string | null): LinkProps<string>['href'] => {
+    if (String(href) === '/profile' && nickname) {
+        return `/user/${encodeURIComponent(nickname)}` as LinkProps<string>['href']
+    }
+    return href
+}

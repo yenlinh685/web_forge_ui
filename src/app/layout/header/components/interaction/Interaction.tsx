@@ -17,7 +17,7 @@ import {
 } from '~/components/ui/dropdown-menu'
 import { Tooltip, TooltipContent, TooltipTrigger } from '~/components/ui/tooltip'
 import UserAvatar from '~/components/user-avatar/UserAvatar'
-import { SIDEBAR_ITEMS } from '~/constants/sidebar'
+import { resolveSidebarHref, SIDEBAR_ITEMS } from '~/constants/sidebar'
 import handleApiError from '~/helper/handleApiError'
 import { cn } from '~/lib/utils'
 import { selectCurrentUser, selectIsAuthenticating } from '~/redux/selector'
@@ -95,12 +95,39 @@ const Interaction = ({ className = '', accessToken }: InteractionProps) => {
                                 <UserAvatar src={currentUser?.avatar_url} fullName={currentUser?.full_name} />
                             </div>
                         </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end" className="w-45">
+                        <DropdownMenuContent align="end" className="w-56">
+                            {currentUser && (
+                                <>
+                                    <DropdownMenuItem asChild>
+                                        <Link
+                                            href={`/user/${encodeURIComponent(currentUser.nickname)}`}
+                                            className="flex items-center gap-2.5 py-2"
+                                        >
+                                            <UserAvatar
+                                                src={currentUser.avatar_url}
+                                                fullName={currentUser.full_name}
+                                                className="size-8 shrink-0"
+                                            />
+                                            <div className="min-w-0">
+                                                <p className="truncate text-sm font-semibold">
+                                                    {currentUser.full_name || currentUser.nickname}
+                                                </p>
+                                                <p className="text-muted-foreground truncate font-mono text-xs">
+                                                    @{currentUser.nickname}
+                                                </p>
+                                            </div>
+                                        </Link>
+                                    </DropdownMenuItem>
+                                    <DropdownMenuSeparator />
+                                </>
+                            )}
                             <DropdownMenuGroup>
                                 {SIDEBAR_ITEMS.map((item, index) => {
+                                    const resolvedHref = resolveSidebarHref(item.href, currentUser?.nickname)
+
                                     return (
                                         <DropdownMenuItem key={index} asChild>
-                                            <Link href={item.href}>
+                                            <Link href={resolvedHref}>
                                                 <item.icon />
                                                 {item.label}
                                             </Link>

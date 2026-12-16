@@ -16,7 +16,7 @@ import {
     DrawerTitle,
     DrawerTrigger,
 } from '~/components/ui/drawer'
-import { SIDEBAR_ITEMS } from '~/constants/sidebar'
+import { resolveSidebarHref, SIDEBAR_ITEMS } from '~/constants/sidebar'
 import { selectCurrentUser } from '~/redux/selector'
 import { useAppSelector } from '~/redux/types'
 
@@ -65,10 +65,12 @@ const MobileSidebar = () => {
                                 return null
                             }
 
+                            const resolvedHref = resolveSidebarHref(item.href, currentUser?.nickname)
+
                             return (
                                 <DrawerClose autoFocus asChild key={index}>
                                     <NavLink
-                                        href={item.href}
+                                        href={resolvedHref}
                                         className="hover:bg-muted/80 flex w-full items-center justify-start gap-2 rounded-md px-2 py-4 text-sm font-semibold"
                                         activeClassName="text-chart-5 bg-muted"
                                     >
