@@ -677,7 +677,7 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
                         </div>
 
                         {/* Monaco Editor */}
-                        <div className="h-[380px] bg-[#1e1e1e]">
+                        <div className="h-95 bg-[#1e1e1e]">
                             {activeFile && (
                                 <Editor
                                     path={`admin-${lessonKey}-${activeFile.key}`}
@@ -711,7 +711,7 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
                     </div>
 
                     {/* Right: Preview & Test Runner */}
-                    <div className="flex h-[420px] flex-col lg:col-span-5">
+                    <div className="flex h-105 flex-col lg:col-span-5">
                         <Tabs
                             value={rightTab}
                             onValueChange={(val) => setRightTab(val as 'preview' | 'testcase')}
@@ -947,7 +947,7 @@ const AdminCodingWorkspace: React.FC<AdminCodingWorkspaceProps> = ({
                                                         </p>
                                                     )}
 
-                                                    <div className="h-[110px] overflow-hidden rounded-md border border-zinc-700 bg-[#1e1e1e]">
+                                                    <div className="h-27.5 overflow-hidden rounded-md border border-zinc-700 bg-[#1e1e1e]">
                                                         <Editor
                                                             path={`admin-tc-${lessonKey}-${tc.key}`}
                                                             height="100%"
