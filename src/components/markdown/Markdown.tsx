@@ -7,6 +7,7 @@ import { prism } from 'react-syntax-highlighter/dist/esm/styles/prism'
 import Link from 'next/link'
 import { Check, Copy } from 'lucide-react'
 import rehypeRaw from 'rehype-raw'
+import rehypeSanitize from 'rehype-sanitize'
 import remarkGfm from 'remark-gfm'
 
 import { Button } from '../ui/button'
@@ -69,7 +70,8 @@ const Markdown: React.FC<MarkdownProps> = ({ children, allowHtml = true }) => {
     return (
         <ReactMarkdown
             remarkPlugins={[remarkGfm]}
-            rehypePlugins={allowHtml ? [rehypeRaw] : []}
+            // Content is written by users: rehypeSanitize must run after rehypeRaw to strip unsafe HTML (XSS)
+            rehypePlugins={allowHtml ? [rehypeRaw, rehypeSanitize] : []}
             components={{
                 p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
                 h1: ({ children }) => <h1 className="mb-2 text-3xl font-bold">{children}</h1>,
